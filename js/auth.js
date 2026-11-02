@@ -27,10 +27,36 @@ class AuthManager {
     this.initVault();
   }
 
-  // Initialize vault with default seeker if empty
-  initVault() {
-    const existing = localStorage.getItem(USERS_STORAGE_KEY);
-    if (!existing) {
+  // Initialize vault with default seeker if empty and sync with server
+  async initVault() {
+    let users = [];
+    try {
+      const existing = localStorage.getItem(USERS_STORAGE_KEY);
+      if (existing) users = JSON.parse(existing);
+    } catch (e) {}
+
+    // Background sync with server seekers directory (/api/seekers)
+    try {
+      fetch('/api/seekers')
+        .then(r => r.ok ? r.json() : [])
+        .then(serverSeekers => {
+          if (Array.isArray(serverSeekers) && serverSeekers.length > 0) {
+            const userMap = new Map();
+            users.forEach(u => userMap.set((u.email || u.id).toLowerCase(), u));
+            serverSeekers.forEach(su => {
+              const key = (su.email || su.id).toLowerCase();
+              if (!userMap.has(key)) {
+                userMap.set(key, su);
+              }
+            });
+            const merged = Array.from(userMap.values());
+            localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(merged));
+          }
+        })
+        .catch(() => {});
+    } catch (e) {}
+
+    if (!Array.isArray(users) || users.length === 0) {
       const initialUsers = [DEFAULT_DEMO_SEEKER];
       localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(initialUsers));
     }
@@ -175,70 +201,62 @@ class AuthManager {
     return newSeeker;
   }
 
-  // Log in a seeker (Supabase Cloud + Local Backup)
+  // Log in a seeker (Vault Check + Supabase Cloud Sync)
   async login(email, password) {
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = (email || '').trim().toLowerCase();
+    const cleanPass = (password || '').trim();
 
-    // Quick demo account check
-    if (normalizedEmail === DEFAULT_DEMO_SEEKER.email && password === DEFAULT_DEMO_SEEKER.password) {
-      this.setCurrentUser(DEFAULT_DEMO_SEEKER);
-      return DEFAULT_DEMO_SEEKER;
-    }
-
-    // 1. If Supabase is connected, sign in via Supabase Auth
-    if (window.supabaseClient) {
-      console.log('🌟 Logging in seeker with Supabase Cloud Auth...');
-      const { data, error } = await window.supabaseClient.auth.signInWithPassword({
-        email: normalizedEmail,
-        password: password
-      });
-
-      if (error) {
-        throw new Error(error.message);
-      }
-
-      if (data && data.user) {
-        const metadata = data.user.user_metadata || {};
-
-        let profileData = null;
-        try {
-          const { data: prof } = await window.supabaseClient
-            .from('profiles')
-            .select('*')
-            .eq('id', data.user.id)
-            .maybeSingle();
-          if (prof) profileData = prof;
-        } catch (e) { }
-
-        const seeker = {
-          id: data.user.id,
-          name: profileData?.name || metadata.full_name || metadata.name || data.user.email.split('@')[0],
-          spiritualName: metadata.spiritual_name || profileData?.name || metadata.full_name || data.user.email.split('@')[0],
-          email: data.user.email,
-          path: profileData?.path || metadata.path || 'Classical Yoga & Meditation',
-          level: profileData?.level || metadata.level || 'Dedicated Seeker (Madhyama Sadhaka)',
-          avatar: profileData?.avatar || metadata.avatar || '🪷',
-          sadhanaStreak: 1
-        };
-
-        this.setCurrentUser(seeker);
-        return seeker;
-      }
-    }
-
-    // 2. Local Fallback
+    // 1. Check local vault / server directory first
     const users = this.getUsers();
-    const seeker = users.find(u => u.email.toLowerCase() === normalizedEmail);
-    if (!seeker) {
+    const localSeeker = users.find(u => (u.email || '').toLowerCase() === normalizedEmail);
+
+    if (localSeeker && localSeeker.password === cleanPass) {
+      this.setCurrentUser(localSeeker);
+      return localSeeker;
+    }
+
+    // 2. If Supabase is connected, try Supabase Cloud Auth
+    if (window.supabaseClient) {
+      try {
+        const { data, error } = await window.supabaseClient.auth.signInWithPassword({
+          email: normalizedEmail,
+          password: cleanPass
+        });
+
+        if (!error && data && data.user) {
+          const metadata = data.user.user_metadata || {};
+          let profileData = null;
+          try {
+            const { data: prof } = await window.supabaseClient
+              .from('profiles')
+              .select('*')
+              .eq('id', data.user.id)
+              .maybeSingle();
+            if (prof) profileData = prof;
+          } catch (e) { }
+
+          const seeker = {
+            id: data.user.id,
+            name: profileData?.name || metadata.full_name || metadata.name || data.user.email.split('@')[0],
+            spiritualName: metadata.spiritual_name || profileData?.name || metadata.full_name || data.user.email.split('@')[0],
+            email: data.user.email,
+            path: profileData?.path || metadata.path || 'Classical Yoga & Meditation',
+            level: profileData?.level || metadata.level || 'Dedicated Seeker (Madhyama Sadhaka)',
+            avatar: profileData?.avatar || metadata.avatar || '🪷',
+            sadhanaStreak: 1
+          };
+
+          this.setCurrentUser(seeker);
+          return seeker;
+        }
+      } catch (err) {}
+    }
+
+    // 3. Fallback error reporting
+    if (!localSeeker) {
       throw new Error('No seeker found with this sacred address. Please verify or initiate registration.');
     }
-
-    if (seeker.password !== password) {
-      throw new Error('The sacred passphrase does not align. Please re-enter.');
-    }
-
-    this.setCurrentUser(seeker);
-    return seeker;
+    throw new Error('The sacred passphrase does not align. Please re-enter.');
   }
 
   // Log out active seeker
@@ -254,6 +272,78 @@ class AuthManager {
   // Fill and trigger demo account login
   async loginDemo() {
     return this.login(DEFAULT_DEMO_SEEKER.email, DEFAULT_DEMO_SEEKER.password);
+  }
+
+  // Self-Service Passphrase Reset for Normal Users / Seekers
+  async resetSeekerPassword(email, nameVerification, newPassword) {
+    const normalizedEmail = (email || '').trim().toLowerCase();
+    const cleanName = (nameVerification || '').trim().toLowerCase();
+    const cleanPass = (newPassword || '').trim();
+
+    if (!normalizedEmail) {
+      throw new Error('कृपया अपना पंजीकृत ईमेल (Registered Email) दर्ज करें।');
+    }
+    if (!cleanPass || cleanPass.length < 4) {
+      throw new Error('नया पासवर्ड कम से कम 4 अक्षरों का होना चाहिए।');
+    }
+
+    // 1. Check local vault
+    let users = this.getUsers();
+    let seekerIndex = users.findIndex(u => (u.email || '').toLowerCase() === normalizedEmail);
+
+    // If not found in local, attempt server sync
+    if (seekerIndex === -1) {
+      try {
+        const res = await fetch('/api/seekers');
+        if (res.ok) {
+          const serverUsers = await res.json();
+          if (Array.isArray(serverUsers)) {
+            users = serverUsers;
+            seekerIndex = users.findIndex(u => (u.email || '').toLowerCase() === normalizedEmail);
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (seekerIndex === -1) {
+      throw new Error(`इस ईमेल (${normalizedEmail}) से कोई साधक पंजीकृत नहीं मिला। कृपया ईमेल जांचें या नया खाता बनाएं।`);
+    }
+
+    const seeker = users[seekerIndex];
+
+    // Optional verification check if seeker name is provided
+    if (cleanName) {
+      const seekerName = (seeker.name || '').toLowerCase();
+      const spiritualName = (seeker.spiritualName || '').toLowerCase();
+      if (!seekerName.includes(cleanName) && !spiritualName.includes(cleanName) && !cleanName.includes(seekerName)) {
+        throw new Error('दर्ज किया गया नाम पंजीकृत साधक के नाम से मेल नहीं खाता। कृपया सही नाम दर्ज करें।');
+      }
+    }
+
+    // 2. Update password
+    seeker.password = cleanPass;
+    users[seekerIndex] = seeker;
+    this.saveUsers(users);
+
+    // 3. Persist to server disk
+    try {
+      await fetch('/api/save-seekers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(users)
+      });
+    } catch (e) {}
+
+    // 4. If Supabase client connected, trigger Supabase password reset / update
+    if (window.supabaseClient && window.supabaseClient.auth) {
+      try {
+        await window.supabaseClient.auth.updateUser({ password: cleanPass });
+      } catch (err) {}
+    }
+
+    // 5. Automatically log the seeker in
+    this.setCurrentUser(seeker);
+    return seeker;
   }
 
   // Sync Nav Bar UI across all pages
@@ -316,6 +406,104 @@ window.confirmLogoutModal = function () {
 window.closeLogoutModal = function () {
   const modal = document.getElementById('logout-modal');
   if (modal) modal.classList.remove('active');
+};
+
+// ==========================================
+// Seeker Password Reset Modal Handlers
+// ==========================================
+window.openSeekerForgotModal = function () {
+  const modal = document.getElementById('seeker-forgot-modal');
+  if (modal) {
+    modal.classList.add('active');
+    modal.style.display = 'flex';
+    const emailInp = document.getElementById('forgot-seeker-email');
+    const loginEmailInp = document.getElementById('login-email');
+    if (emailInp && loginEmailInp && loginEmailInp.value) {
+      emailInp.value = loginEmailInp.value.trim();
+    }
+    const errBox = document.getElementById('forgot-modal-error');
+    if (errBox) errBox.style.display = 'none';
+  }
+};
+
+window.closeSeekerForgotModal = function () {
+  const modal = document.getElementById('seeker-forgot-modal');
+  if (modal) {
+    modal.classList.remove('active');
+    modal.style.display = 'none';
+  }
+};
+
+window.handleSeekerPasswordReset = async function (e) {
+  if (e && e.preventDefault) e.preventDefault();
+
+  const emailInp = document.getElementById('forgot-seeker-email');
+  const nameInp = document.getElementById('forgot-seeker-name');
+  const newPassInp = document.getElementById('forgot-seeker-new-pass');
+  const confirmPassInp = document.getElementById('forgot-seeker-confirm-pass');
+  const errBox = document.getElementById('forgot-modal-error');
+  const submitBtn = document.getElementById('forgot-modal-submit-btn');
+
+  const email = emailInp ? emailInp.value.trim() : '';
+  const name = nameInp ? nameInp.value.trim() : '';
+  const newPass = newPassInp ? newPassInp.value.trim() : '';
+  const confirmPass = confirmPassInp ? confirmPassInp.value.trim() : '';
+
+  if (errBox) errBox.style.display = 'none';
+
+  if (!email) {
+    if (errBox) {
+      errBox.textContent = '⚠️ कृपया अपना पंजीकृत ईमेल दर्ज करें।';
+      errBox.style.display = 'block';
+    }
+    return;
+  }
+
+  if (newPass.length < 4) {
+    if (errBox) {
+      errBox.textContent = '⚠️ नया पासवर्ड कम से कम 4 अक्षरों का होना चाहिए।';
+      errBox.style.display = 'block';
+    }
+    return;
+  }
+
+  if (newPass !== confirmPass) {
+    if (errBox) {
+      errBox.textContent = '⚠️ नया पासवर्ड और पुष्टि पासवर्ड (Confirm Password) मेल नहीं खा रहे हैं।';
+      errBox.style.display = 'block';
+    }
+    return;
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span>⏳ रीसेट किया जा रहा है...</span>';
+  }
+
+  try {
+    const updatedSeeker = await window.authManager.resetSeekerPassword(email, name, newPass);
+    window.closeSeekerForgotModal();
+
+    if (window.showToast) {
+      window.showToast(`✨ पासवर्ड सफलतापूर्वक बदल गया! स्वागत है, ${updatedSeeker.name}। लॉगिन संपन्न हो रहा है...`, 'success');
+    } else {
+      alert(`पासवर्ड सफलतापूर्वक बदल गया है! आपका लॉगिन संपन्न हुआ।`);
+    }
+
+    setTimeout(() => {
+      window.location.href = 'sanctuary.html';
+    }, 1200);
+  } catch (err) {
+    if (errBox) {
+      errBox.textContent = '⚠️ ' + (err.message || 'पासवर्ड रीसेट करने में समस्या आई।');
+      errBox.style.display = 'block';
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<span>🔐 Set New Passphrase & Sign In</span>';
+    }
+  }
 };
 
 window.executeLogout = async function () {

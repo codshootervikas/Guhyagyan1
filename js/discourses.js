@@ -233,6 +233,9 @@
             if (document.getElementById('admin-discourses-tbody')) {
               this.renderAdminTable('admin-discourses-tbody', 'admin-discourse-empty');
             }
+            if (typeof window.updateAdminGlobalStats === 'function') {
+              window.updateAdminGlobalStats();
+            }
           }
         })
         .catch(() => {});

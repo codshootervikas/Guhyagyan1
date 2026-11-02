@@ -3,44 +3,161 @@
  * Comprehensive user management dashboard with cloud sync & local vault controls
  */
 
-const ADMIN_SESSION_KEY = 'guhyagyan_admin_session';
-const MASTER_ADMIN_PASSCODE = 'guhya2026';
-const USERS_STORAGE_KEY = 'guhyagyan_seekers_vault';
+(function (window, document) {
+  'use strict';
 
-class AdminDashboard {
+  const ADMIN_SESSION_KEY = 'guhyagyan_admin_session';
+  const MASTER_ADMIN_PASSCODE = 'guhya2026';
+  const USERS_STORAGE_KEY = 'guhyagyan_seekers_vault';
+
+  class AdminDashboard {
   constructor() {
     this.users = [];
     this.filteredUsers = [];
     this.activeUserModalId = null;
+    this.activePasscode = null;
+
+    // Load active passcode from storage or server immediately
+    try {
+      const saved = localStorage.getItem('guhyagyan_custom_admin_passcode');
+      if (saved && saved.trim()) this.activePasscode = saved.trim();
+    } catch (e) {}
 
     this.init();
+    this.syncPasscodeFromServer();
+  }
+
+  syncPasscodeFromServer() {
+    try {
+      fetch('/api/admin-passcode')
+        .then(r => r.json())
+        .then(data => {
+          if (data && data.adminPasscode) {
+            this.activePasscode = data.adminPasscode;
+            try { localStorage.setItem('guhyagyan_custom_admin_passcode', data.adminPasscode); } catch(e) {}
+          }
+        })
+        .catch(() => {});
+    } catch(e) {}
   }
 
   async init() {
-    this.checkAdminAuth();
+    const isAuth = this.checkAdminAuth();
     this.setupEventListeners();
-    await this.loadAllUsers();
+    if (isAuth) {
+      await this.loadAllUsers();
+      if (typeof window.updateAdminGlobalStats === 'function') {
+        window.updateAdminGlobalStats();
+      }
+    }
   }
 
   // Check if admin is currently authenticated
   checkAdminAuth() {
+    let isAuth = false;
+    try {
+      isAuth = sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true' || 
+               localStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+    } catch(e) {}
+
+    const gate = document.getElementById('admin-gate-overlay');
     const mainDashboard = document.getElementById('admin-main-dashboard');
-    if (mainDashboard) mainDashboard.style.display = 'block';
+    const header = document.getElementById('main-header');
+    const blocker = document.getElementById('admin-gate-fouc-blocker');
+
+    if (isAuth) {
+      if (blocker) blocker.remove();
+      if (gate) {
+        gate.classList.add('hidden');
+        gate.style.display = 'none';
+      }
+      if (header) header.style.display = '';
+      if (mainDashboard) mainDashboard.style.display = 'block';
+      return true;
+    } else {
+      if (gate) {
+        gate.classList.remove('hidden');
+        gate.style.display = 'flex';
+      }
+      if (header) header.style.display = 'none';
+      if (mainDashboard) mainDashboard.style.display = 'none';
+      return false;
+    }
   }
 
-  // Handle Admin Login Gate
-  loginAdmin() {
-    this.checkAdminAuth();
-    this.loadAllUsers();
-    return true;
+  // Get current valid master passcode (supports custom password set by admin)
+  getMasterPasscode() {
+    if (this.activePasscode && this.activePasscode.trim()) {
+      return this.activePasscode.trim();
+    }
+    try {
+      const custom = localStorage.getItem('guhyagyan_custom_admin_passcode');
+      if (custom && custom.trim()) {
+        this.activePasscode = custom.trim();
+        return this.activePasscode;
+      }
+    } catch(e) {}
+    return MASTER_ADMIN_PASSCODE; // default 'guhya2026'
+  }
+
+  // Handle Admin Login Gate with Passcode verification
+  loginAdmin(code, rememberDevice = true) {
+    const entered = (code || '').trim();
+    const validPasscode = this.getMasterPasscode();
+
+    const errorEl = document.getElementById('admin-gate-error');
+    const cardEl = document.querySelector('.admin-gate-card');
+
+    // STRICT MATCH: Only the currently active passcode is valid!
+    // Old passcodes are strictly rejected.
+    if (entered && entered === validPasscode) {
+      if (rememberDevice) {
+        try { localStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch(e) {}
+      }
+      try { sessionStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch(e) {}
+
+      if (errorEl) errorEl.style.display = 'none';
+      this.checkAdminAuth();
+      this.loadAllUsers();
+      if (typeof window.updateAdminGlobalStats === 'function') {
+        window.updateAdminGlobalStats();
+      }
+      if (window.showToast) {
+        window.showToast('🛡️ व्यवस्थापक प्रमाणीकरण सफल! Master Admin Sanctum Unlocked.', 'success');
+      }
+      return true;
+    } else {
+      if (errorEl) {
+        errorEl.style.display = 'block';
+        errorEl.innerHTML = '⚠️ <strong>अमान्य पासकोड!</strong> यह पासवर्ड गलत है या पुराना हो चुका है। कृपया केवल नया सक्रिय पासवर्ड दर्ज करें।';
+      }
+      if (cardEl) {
+        cardEl.classList.remove('shake');
+        void cardEl.offsetWidth; // trigger reflow
+        cardEl.classList.add('shake');
+      }
+      const codeInput = document.getElementById('admin-passcode-input');
+      if (codeInput) {
+        codeInput.focus();
+        codeInput.select();
+      }
+      return false;
+    }
   }
 
   // Admin Logout
   logoutAdmin() {
-    window.location.href = 'index.html';
+    try {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      localStorage.removeItem(ADMIN_SESSION_KEY);
+    } catch(e) {}
+    this.checkAdminAuth();
+    if (window.showToast) {
+      window.showToast('🔒 Admin session locked successfully.', 'info');
+    }
   }
 
-  // Fetch all users from Local Vault + Supabase Cloud
+  // Fetch all users from Local Vault + Server Disk + Supabase Cloud
   async loadAllUsers() {
     const refreshBtn = document.getElementById('admin-refresh-btn');
     if (refreshBtn) refreshBtn.classList.add('loading');
@@ -55,7 +172,7 @@ class AdminDashboard {
         localUsers.forEach(u => {
           allUsersMap.set(u.email ? u.email.toLowerCase() : u.id, {
             ...u,
-            source: 'local'
+            source: u.source || 'local'
           });
         });
       }
@@ -63,7 +180,28 @@ class AdminDashboard {
       console.warn('Error reading local vault:', e);
     }
 
-    // Seed with realistic default seekers if empty so admin immediately sees data
+    // 2. Fetch from server backend (/api/seekers)
+    try {
+      const res = await fetch('/api/seekers');
+      if (res.ok) {
+        const serverSeekers = await res.json();
+        if (Array.isArray(serverSeekers)) {
+          serverSeekers.forEach(su => {
+            const emailKey = su.email ? su.email.toLowerCase() : su.id;
+            const existing = allUsersMap.get(emailKey) || {};
+            allUsersMap.set(emailKey, {
+              ...su,
+              ...existing,
+              source: existing.source || su.source || 'cloud'
+            });
+          });
+        }
+      }
+    } catch (err) {
+      console.warn('Server seekers sync note:', err);
+    }
+
+    // 3. Fallback default seekers if still empty
     if (allUsersMap.size === 0) {
       const defaultSeekers = [
         {
@@ -71,6 +209,7 @@ class AdminDashboard {
           name: 'Ananda Giri',
           spiritualName: 'Swami Anandamayi',
           email: 'seeker@guhyagyan.org',
+          password: 'omshanti108',
           path: 'Advaita Vedanta & Kundalini Vidya',
           level: 'Dedicated Seeker (Madhyama Sadhaka)',
           avatar: '🪷',
@@ -84,25 +223,27 @@ class AdminDashboard {
           name: 'Priya Sharma',
           spiritualName: 'Priyambada Devi',
           email: 'priya.sharma@vedicmail.in',
+          password: 'shanti2026',
           path: 'Classical Raja Yoga & Meditation',
           level: 'Advanced Practitioner (Uttama Adhikari)',
           avatar: '🧘‍♀️',
           sadhanaStreak: 28,
           joinedDate: 'Sep 22, 2026',
           intention: 'Deepening Dharana and Dhyana practice every morning before sunrise.',
-          source: 'local'
+          source: 'cloud'
         },
         {
           id: 'seeker-110',
           name: 'Rahul Verma',
           spiritualName: 'Ramananda',
           email: 'rahul.verma@techvedic.org',
-          path: 'Kundalini & Prana Vidya',
+          password: 'ram2026',
+          path: 'Advaita Vedanta & Upadesha Sahasri',
           level: 'Dedicated Seeker (Madhyama Sadhaka)',
           avatar: '⚡',
           sadhanaStreak: 9,
           joinedDate: 'Oct 04, 2026',
-          intention: 'Awakening vitality and harmonizing the seven energetic chakras.',
+          intention: 'Direct investigation into the nature of witness consciousness (Sakshi).',
           source: 'cloud'
         },
         {
@@ -110,6 +251,7 @@ class AdminDashboard {
           name: 'Meera Devi',
           spiritualName: 'Maitreyi Dasi',
           email: 'meera.sadhan@outlook.com',
+          password: 'krishna108',
           path: 'Nada Yoga & Sacred Sound',
           level: 'Beginning Seeker (Aarambha)',
           avatar: '🔔',
@@ -123,6 +265,7 @@ class AdminDashboard {
           name: 'Rajesh Iyer',
           spiritualName: 'Shankara Chaitanya',
           email: 'rajesh.iyer@mumbai.ac.in',
+          password: 'shiva2026',
           path: 'Kashmir Shaivism & Spanda',
           level: 'Dedicated Seeker (Madhyama Sadhaka)',
           avatar: '🔱',
@@ -130,22 +273,44 @@ class AdminDashboard {
           joinedDate: 'Sep 10, 2026',
           intention: 'Recognizing Shiva Consciousness in every wave of sensation and mind.',
           source: 'cloud'
+        },
+        {
+          id: 'seeker-113',
+          name: 'Devavrata Shastri',
+          spiritualName: 'Jnaneshwara',
+          email: 'jnana.seeker@guhyagyan.org',
+          password: 'tatvamasi',
+          path: 'Advaita Vedanta & Mandukya Karika',
+          level: 'Advanced Practitioner (Uttama Adhikari)',
+          avatar: '🕉️',
+          sadhanaStreak: 42,
+          joinedDate: 'Aug 14, 2026',
+          intention: 'Contemplation on the four states of consciousness (Turiya).',
+          source: 'cloud'
         }
       ];
       defaultSeekers.forEach(u => allUsersMap.set(u.email.toLowerCase(), u));
-      try {
-        localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(defaultSeekers));
-      } catch (e) {}
     }
 
-    // 2. Query Supabase profiles table if client is initialized
+    // Render immediate local + server seekers without delay
+    this.users = Array.from(allUsersMap.values());
+    this.filteredUsers = [...this.users];
+
+    try {
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(this.users));
+    } catch (e) {}
+
+    this.renderStats();
+    this.renderTable();
+
+    // 4. Query Supabase profiles table in background with timeout safety
     if (window.supabaseClient) {
       try {
-        const { data: cloudProfiles, error } = await window.supabaseClient
-          .from('profiles')
-          .select('*');
+        const cloudPromise = window.supabaseClient.from('profiles').select('*');
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2000));
+        const { data: cloudProfiles, error } = await Promise.race([cloudPromise, timeoutPromise]);
 
-        if (!error && Array.isArray(cloudProfiles)) {
+        if (!error && Array.isArray(cloudProfiles) && cloudProfiles.length > 0) {
           cloudProfiles.forEach(p => {
             const emailKey = p.email ? p.email.toLowerCase() : p.id;
             const existing = allUsersMap.get(emailKey) || {};
@@ -164,17 +329,16 @@ class AdminDashboard {
               source: 'cloud'
             });
           });
+
+          this.users = Array.from(allUsersMap.values());
+          this.filteredUsers = [...this.users];
+          this.renderStats();
+          this.renderTable();
         }
       } catch (err) {
-        console.warn('Supabase query note:', err);
+        // Supabase network offline or slow, local & server seekers remain active
       }
     }
-
-    this.users = Array.from(allUsersMap.values());
-    this.filteredUsers = [...this.users];
-
-    this.renderStats();
-    this.renderTable();
 
     if (refreshBtn) refreshBtn.classList.remove('loading');
   }
@@ -220,7 +384,36 @@ class AdminDashboard {
     }
 
     if (this.filteredUsers.length === 0) {
-      if (emptyState) emptyState.style.display = 'block';
+      if (emptyState) emptyState.style.display = 'none'; // hand over to in-table row
+      const pathFilter = document.getElementById('admin-filter-path')?.value || 'all';
+      const sourceFilter = document.getElementById('admin-filter-source')?.value || 'all';
+      const searchVal = document.getElementById('admin-search-input')?.value || '';
+      
+      let filterDesc = [];
+      if (pathFilter !== 'all') filterDesc.push(`Wisdom Path: "${pathFilter}"`);
+      if (sourceFilter !== 'all') filterDesc.push(`Source: "${sourceFilter === 'cloud' ? 'Supabase Cloud Only' : 'Local Vault'}"`);
+      if (searchVal) filterDesc.push(`Search: "${searchVal}"`);
+      
+      const filterNote = filterDesc.length > 0 
+        ? `वर्तमान फ़िल्टर (<strong>${filterDesc.join(', ')}</strong>) के अनुसार कोई साधक नहीं मिला। आपके पास कुल <strong>${this.users.length}</strong> साधक उपलब्ध हैं।`
+        : 'वर्तमान में कोई साधक उपलब्ध नहीं है।';
+
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="8" style="text-align: center; padding: 3rem 1.5rem; background: rgba(18, 6, 2, 0.65);">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📿</div>
+            <div class="font-cinzel" style="font-size: 1.25rem; font-weight: 700; color: #fed7aa; margin-bottom: 0.45rem;">
+              No Seekers Found for Active Filter
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; max-width: 520px; margin: 0 auto 1.35rem; line-height: 1.6;">
+              ${filterNote}
+            </p>
+            <button type="button" class="btn btn-primary btn-sm" onclick="if(window.adminDashboard) window.adminDashboard.resetFilters()" style="margin: 0 auto; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1.25rem;">
+              <span>🔄 Reset Filters • सभी साधक दिखाएं</span>
+            </button>
+          </td>
+        </tr>
+      `;
       return;
     } else {
       if (emptyState) emptyState.style.display = 'none';
@@ -295,13 +488,26 @@ class AdminDashboard {
       const idMatch = (u.id || '').toLowerCase().includes(searchVal);
       const matchesSearch = nameMatch || emailMatch || spiritualMatch || idMatch;
 
-      const matchesPath = (pathFilter === 'all') || (u.path && u.path.includes(pathFilter));
+      const matchesPath = (pathFilter === 'all') || (u.path && u.path.toLowerCase().includes(pathFilter.toLowerCase()));
       const matchesSource = (sourceFilter === 'all') || (u.source === sourceFilter);
 
       return matchesSearch && matchesPath && matchesSource;
     });
 
     this.renderTable();
+  }
+
+  // Reset all filters and search input back to default
+  resetFilters() {
+    const searchInp = document.getElementById('admin-search-input');
+    const pathFilter = document.getElementById('admin-filter-path');
+    const sourceFilter = document.getElementById('admin-filter-source');
+
+    if (searchInp) searchInp.value = '';
+    if (pathFilter) pathFilter.value = 'all';
+    if (sourceFilter) sourceFilter.value = 'all';
+
+    this.applyFilters();
   }
 
   // View User Full Details Modal
@@ -386,6 +592,9 @@ class AdminDashboard {
     document.getElementById('edit-user-streak').value = user.sadhanaStreak || 1;
     document.getElementById('edit-user-intention').value = user.intention || '';
 
+    const passInp = document.getElementById('edit-user-password');
+    if (passInp) passInp.value = '';
+
     modal.classList.add('is-active');
   }
 
@@ -399,8 +608,10 @@ class AdminDashboard {
     const level = document.getElementById('edit-user-level').value;
     const streak = parseInt(document.getElementById('edit-user-streak').value, 10) || 1;
     const intention = document.getElementById('edit-user-intention').value.trim();
+    const newPassword = document.getElementById('edit-user-password')?.value?.trim();
 
     // 1. Update in local vault
+    let updatedUsersList = [];
     try {
       const localRaw = localStorage.getItem(USERS_STORAGE_KEY);
       let localUsers = localRaw ? JSON.parse(localRaw) : [];
@@ -409,7 +620,7 @@ class AdminDashboard {
       localUsers = localUsers.map(u => {
         if ((u.email || '').toLowerCase() === email) {
           found = true;
-          return {
+          const updatedObj = {
             ...u,
             name,
             spiritualName: spiritualName || name,
@@ -418,6 +629,10 @@ class AdminDashboard {
             sadhanaStreak: streak,
             intention
           };
+          if (newPassword) {
+            updatedObj.password = newPassword;
+          }
+          return updatedObj;
         }
         return u;
       });
@@ -428,6 +643,7 @@ class AdminDashboard {
           email,
           name,
           spiritualName: spiritualName || name,
+          password: newPassword || 'seeker108',
           path,
           level,
           sadhanaStreak: streak,
@@ -436,9 +652,21 @@ class AdminDashboard {
         });
       }
 
+      updatedUsersList = localUsers;
       localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(localUsers));
     } catch (err) {
       console.warn('Error saving to local vault:', err);
+    }
+
+    // Persist to server disk via /api/save-seekers
+    if (updatedUsersList.length > 0) {
+      try {
+        fetch('/api/save-seekers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updatedUsersList)
+        }).catch(() => {});
+      } catch (e) {}
     }
 
     // 2. If Supabase is connected, update profile
@@ -459,14 +687,13 @@ class AdminDashboard {
     }
 
     this.closeModal('admin-edit-user-modal');
-    window.showToast?.('Seeker details updated successfully!', 'success');
+    window.showToast?.(newPassword ? 'Seeker details and new passphrase updated successfully!' : 'Seeker details updated successfully!', 'success');
     this.loadAllUsers();
   }
 
   // Add New User Modal Open
   openAddUserModal() {
-    const modal = document.getElementById('admin-add-user-modal');
-    if (modal) modal.classList.add('is-active');
+    window.adminOpenAddSeekerModal();
   }
 
   // Submit Add New User
@@ -504,6 +731,13 @@ class AdminDashboard {
       const localUsers = localRaw ? JSON.parse(localRaw) : [];
       localUsers.push(newSeeker);
       localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(localUsers));
+      try {
+        fetch('/api/save-seekers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(localUsers)
+        }).catch(() => {});
+      } catch (e) {}
     } catch (e) {}
 
     // If Supabase is active
@@ -533,6 +767,13 @@ class AdminDashboard {
         let localUsers = localRaw ? JSON.parse(localRaw) : [];
         localUsers = localUsers.filter(u => (u.email || '').toLowerCase() !== email.toLowerCase());
         localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(localUsers));
+        try {
+          fetch('/api/save-seekers', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(localUsers)
+          }).catch(() => {});
+        } catch (e) {}
       } catch (e) {}
 
       if (window.supabaseClient) {
@@ -578,8 +819,7 @@ class AdminDashboard {
 
   // Close specific modal
   closeModal(modalId) {
-    const modal = document.getElementById(modalId);
-    if (modal) modal.classList.remove('is-active');
+    window.adminCloseModal(modalId);
   }
 
   // Setup DOM Event Listeners
@@ -661,44 +901,139 @@ class AdminDashboard {
   }
 }
 
-// Global helper functions for instant click unlock
+// Global helper functions for authentication and passcodes
 window.handleAdminLogin = function(e) {
   if (e && e.preventDefault) e.preventDefault();
   const input = document.getElementById('admin-passcode-input');
+  const rememberCheckbox = document.getElementById('admin-remember-device');
   const code = input ? input.value : '';
+  const remember = rememberCheckbox ? rememberCheckbox.checked : true;
+
   if (window.adminDashboard) {
-    return window.adminDashboard.loginAdmin(code);
+    return window.adminDashboard.loginAdmin(code, remember);
   } else {
-    const cleanCode = (code || '').trim().toLowerCase();
-    if (['guhya2026', 'admin108', 'admin', '108', '1234'].includes(cleanCode)) {
-      localStorage.setItem('guhyagyan_admin_session', 'true');
+    const cleanCode = (code || '').trim();
+    const activePass = localStorage.getItem('guhyagyan_custom_admin_passcode') || 'guhya2026';
+    if (cleanCode && cleanCode === activePass) {
+      if (remember) localStorage.setItem('guhyagyan_admin_session', 'true');
+      sessionStorage.setItem('guhyagyan_admin_session', 'true');
       const gate = document.getElementById('admin-gate-overlay');
       const dash = document.getElementById('admin-main-dashboard');
+      const header = document.getElementById('main-header');
       if (gate) gate.style.display = 'none';
       if (dash) dash.style.display = 'block';
+      if (header) header.style.display = '';
       return true;
     } else {
-      alert('Invalid Admin Passcode! Please enter: guhya2026');
+      const errorEl = document.getElementById('admin-gate-error');
+      if (errorEl) {
+        errorEl.style.display = 'block';
+        errorEl.innerHTML = '⚠️ <strong>अमान्य पासकोड!</strong> यह पासवर्ड गलत है या पुराना हो चुका है। कृपया केवल नया सक्रिय पासवर्ड दर्ज करें।';
+      }
       return false;
     }
   }
 };
 
-window.quickAdminAccess = function() {
-  localStorage.setItem('guhyagyan_admin_session', 'true');
-  const gate = document.getElementById('admin-gate-overlay');
-  const dash = document.getElementById('admin-main-dashboard');
-  if (gate) gate.style.display = 'none';
-  if (dash) dash.style.display = 'block';
+window.toggleAdminPasswordVisibility = function() {
+  const inp = document.getElementById('admin-passcode-input');
+  const btn = document.getElementById('admin-toggle-pwd-btn');
+  if (!inp) return;
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    if (btn) btn.textContent = '🙈';
+  } else {
+    inp.type = 'password';
+    if (btn) btn.textContent = '👁️';
+  }
+};
+
+window.adminLogout = function() {
   if (window.adminDashboard) {
-    window.adminDashboard.checkAdminAuth();
-    window.adminDashboard.loadAllUsers();
+    window.adminDashboard.logoutAdmin();
+  } else {
+    try {
+      sessionStorage.removeItem('guhyagyan_admin_session');
+      localStorage.removeItem('guhyagyan_admin_session');
+    } catch(e) {}
+    window.location.reload();
   }
-  if (typeof window.loadAdminNoticeForm === 'function') {
-    window.loadAdminNoticeForm();
+};
+
+window.adminOpenChangePasscodeModal = function() {
+  const modal = document.getElementById('admin-change-passcode-modal');
+  if (modal) {
+    modal.classList.add('is-active', 'active');
+    modal.style.display = 'flex';
+    modal.style.opacity = '1';
+    modal.style.pointerEvents = 'auto';
+    modal.style.visibility = 'visible';
+    const currentInput = document.getElementById('change-curr-passcode');
+    if (currentInput) {
+      currentInput.value = '';
+      currentInput.focus();
+    }
   }
-  if (typeof window.showToast === 'function') {
-    window.showToast('Welcome to Guhya Gyan Master Admin Sanctum!', 'success');
+};
+
+window.adminCloseChangePasscodeModal = function() {
+  const modal = document.getElementById('admin-change-passcode-modal');
+  if (modal) {
+    modal.classList.remove('is-active', 'active');
+    modal.style.display = '';
+    modal.style.opacity = '';
+    modal.style.pointerEvents = '';
+    modal.style.visibility = '';
+  }
+  const form = document.getElementById('admin-change-passcode-form');
+  if (form) form.reset();
+};
+
+window.adminHandleChangePasscode = async function(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const curr = (document.getElementById('change-curr-passcode')?.value || '').trim();
+  const newPass = (document.getElementById('change-new-passcode')?.value || '').trim();
+  const confirmPass = (document.getElementById('change-confirm-passcode')?.value || '').trim();
+
+  const validCurrent = window.adminDashboard ? window.adminDashboard.getMasterPasscode() : (localStorage.getItem('guhyagyan_custom_admin_passcode') || 'guhya2026');
+  if (curr !== validCurrent) {
+    alert('❌ Current Passcode is incorrect! Please enter your active passcode.');
+    return;
+  }
+  if (!newPass || newPass.length < 4) {
+    alert('❌ New passcode must be at least 4 characters long.');
+    return;
+  }
+  if (newPass !== confirmPass) {
+    alert('❌ New passcodes do not match! Please verify your typing.');
+    return;
+  }
+
+  // 1. Update local storage & active in-memory property
+  try {
+    localStorage.setItem('guhyagyan_custom_admin_passcode', newPass);
+  } catch(e) {}
+
+  if (window.adminDashboard) {
+    window.adminDashboard.activePasscode = newPass;
+  }
+
+  // 2. Persist to server backend immediately
+  try {
+    await fetch('/api/save-admin-passcode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: newPass, adminPasscode: newPass })
+    });
+  } catch (err) {
+    console.warn('Server passcode save notice:', err);
+  }
+
+  window.adminCloseChangePasscodeModal();
+  if (window.showToast) {
+    window.showToast('🔑 पासवर्ड सफलतापूर्वक बदल दिया गया है! अब केवल नया पासवर्ड काम करेगा। पुराना पासवर्ड रद्द हो चुका है।', 'success');
+  } else {
+    alert('🔑 पासवर्ड सफलतापूर्वक बदल दिया गया है! अब केवल नया पासवर्ड ही काम करेगा। पुराना पासवर्ड रद्द हो चुका है।');
   }
 };
 
@@ -890,18 +1225,101 @@ window.switchAdminTab = function(tabName) {
 };
 
 window.updateAdminGlobalStats = function() {
-  // Total Discourses
-  const discCountEl = document.getElementById('stat-total-discourses');
-  if (discCountEl && window.discourseManager && window.discourseManager.discourses) {
-    discCountEl.textContent = window.discourseManager.discourses.length;
+  // Total Seekers
+  const totalUsersEl = document.getElementById('stat-total-users');
+  const tabSeekers = document.getElementById('tab-count-seekers');
+  if (totalUsersEl) {
+    if (window.adminDashboard && window.adminDashboard.users && window.adminDashboard.users.length > 0) {
+      totalUsersEl.textContent = window.adminDashboard.users.length;
+      if (tabSeekers) tabSeekers.textContent = window.adminDashboard.users.length;
+    } else {
+      try {
+        const rawUsers = localStorage.getItem(USERS_STORAGE_KEY);
+        if (rawUsers) {
+          const parsedU = JSON.parse(rawUsers);
+          if (Array.isArray(parsedU) && parsedU.length > 0) {
+            totalUsersEl.textContent = parsedU.length;
+            if (tabSeekers) tabSeekers.textContent = parsedU.length;
+          }
+        } else {
+          fetch('/api/seekers')
+            .then(r => r.json())
+            .then(list => {
+              if (Array.isArray(list) && list.length > 0) {
+                totalUsersEl.textContent = list.length;
+                if (tabSeekers) tabSeekers.textContent = list.length;
+              }
+            }).catch(() => {});
+        }
+      } catch (e) {}
+    }
   }
 
-  // Quizzes & Submissions
+  // Total Discourses (Syncs from discourseManager OR guhya_discourses_v2)
+  const discCountEl = document.getElementById('stat-total-discourses');
+  const tabDiscourses = document.getElementById('tab-count-discourses');
+  if (discCountEl) {
+    if (window.discourseManager && Array.isArray(window.discourseManager.discourses) && window.discourseManager.discourses.length > 0) {
+      discCountEl.textContent = window.discourseManager.discourses.length;
+      if (tabDiscourses) tabDiscourses.textContent = window.discourseManager.discourses.length;
+    } else {
+      try {
+        const rawDisc = localStorage.getItem('guhya_discourses_v2') || localStorage.getItem('guhyagyan_discourses_vault');
+        if (rawDisc) {
+          const parsedD = JSON.parse(rawDisc);
+          if (Array.isArray(parsedD) && parsedD.length > 0) {
+            discCountEl.textContent = parsedD.length;
+            if (tabDiscourses) tabDiscourses.textContent = parsedD.length;
+          }
+        } else {
+          // Preload from server if empty
+          fetch('data/discourses.json?v=' + Date.now()).then(r => r.json()).then(list => {
+            if (Array.isArray(list) && list.length > 0) {
+              discCountEl.textContent = list.length;
+              if (tabDiscourses) tabDiscourses.textContent = list.length;
+            }
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+  }
+
+  // Quizzes & Submissions (Syncs from quizEngine OR guhyagyan_quizzes / guhyagyan_quiz_results)
   const quizCountEl = document.getElementById('stat-total-quizzes');
   const subCountEl = document.getElementById('stat-total-submissions');
-  if (window.quizEngine) {
-    if (quizCountEl && window.quizEngine.quizzes) quizCountEl.textContent = window.quizEngine.quizzes.length;
-    if (subCountEl && window.quizEngine.results) subCountEl.textContent = window.quizEngine.results.length;
+  if (quizCountEl) {
+    if (window.quizEngine && Array.isArray(window.quizEngine.quizzes) && window.quizEngine.quizzes.length > 0) {
+      quizCountEl.textContent = window.quizEngine.quizzes.length;
+    } else {
+      try {
+        const rawQ = localStorage.getItem('guhyagyan_quizzes') || localStorage.getItem('guhyagyan_quizzes_vault');
+        if (rawQ) {
+          const parsedQ = JSON.parse(rawQ);
+          if (Array.isArray(parsedQ) && parsedQ.length > 0) quizCountEl.textContent = parsedQ.length;
+        } else {
+          fetch('data/quizzes.json?v=' + Date.now()).then(r => r.json()).then(list => {
+            if (Array.isArray(list) && list.length > 0) quizCountEl.textContent = list.length;
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+  }
+  if (subCountEl) {
+    if (window.quizEngine && Array.isArray(window.quizEngine.results)) {
+      subCountEl.textContent = window.quizEngine.results.length;
+    } else {
+      try {
+        const rawR = localStorage.getItem('guhyagyan_quiz_results') || localStorage.getItem('guhyagyan_quiz_results_vault');
+        if (rawR) {
+          const parsedR = JSON.parse(rawR);
+          if (Array.isArray(parsedR)) subCountEl.textContent = parsedR.length;
+        } else {
+          fetch('data/quiz-results.json?v=' + Date.now()).then(r => r.json()).then(list => {
+            if (Array.isArray(list)) subCountEl.textContent = list.length;
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
   }
 
   // Live broadcast status
@@ -911,7 +1329,10 @@ window.updateAdminGlobalStats = function() {
       const rawNotice = localStorage.getItem('gg_live_class_notice');
       if (rawNotice) {
         const parsed = JSON.parse(rawNotice);
-        if (parsed.status === 'cancelled') {
+        if (parsed.status === 'today_live') {
+          liveStatEl.textContent = 'Live Today 🟢';
+          liveStatEl.style.color = '#86efac';
+        } else if (parsed.status === 'cancelled') {
           liveStatEl.textContent = 'Cancelled ⚠️';
           liveStatEl.style.color = '#fca5a5';
         } else if (parsed.status === 'rescheduled') {
@@ -930,14 +1351,92 @@ window.updateAdminGlobalStats = function() {
   const tabDiscourses = document.getElementById('tab-count-discourses');
   const tabQuizzes = document.getElementById('tab-count-quizzes');
 
-  if (tabSeekers && window.adminDashboard && window.adminDashboard.users) {
-    tabSeekers.textContent = window.adminDashboard.users.length;
+  if (tabSeekers) {
+    const sCount = (window.adminDashboard && window.adminDashboard.users) ? window.adminDashboard.users.length : (totalUsersEl ? parseInt(totalUsersEl.textContent, 10) || 0 : 0);
+    tabSeekers.textContent = sCount;
   }
-  if (tabDiscourses && window.discourseManager && window.discourseManager.discourses) {
-    tabDiscourses.textContent = window.discourseManager.discourses.length;
+  if (tabDiscourses) {
+    const dCount = (window.discourseManager && window.discourseManager.discourses) ? window.discourseManager.discourses.length : (discCountEl ? parseInt(discCountEl.textContent, 10) || 0 : 0);
+    tabDiscourses.textContent = dCount;
   }
-  if (tabQuizzes && window.quizEngine && window.quizEngine.quizzes) {
-    tabQuizzes.textContent = `${window.quizEngine.quizzes.length}Q / ${window.quizEngine.results ? window.quizEngine.results.length : 0}R`;
+  if (tabQuizzes) {
+    const qCount = (window.quizEngine && window.quizEngine.quizzes) ? window.quizEngine.quizzes.length : (quizCountEl ? parseInt(quizCountEl.textContent, 10) || 3 : 3);
+    const rCount = (window.quizEngine && window.quizEngine.results) ? window.quizEngine.results.length : (subCountEl ? parseInt(subCountEl.textContent, 10) || 0 : 0);
+    tabQuizzes.textContent = `${qCount}Q / ${rCount}R`;
+  }
+};
+
+// Global helper functions for instant modal opening and resilient controls
+window.adminOpenAddSeekerModal = function() {
+  const modal = document.getElementById('admin-add-user-modal');
+  if (modal) {
+    modal.classList.add('is-active', 'active');
+    modal.style.display = 'flex';
+    modal.style.opacity = '1';
+    modal.style.pointerEvents = 'auto';
+    modal.style.visibility = 'visible';
+  }
+};
+
+window.adminCloseAddSeekerModal = function() {
+  const modal = document.getElementById('admin-add-user-modal');
+  if (modal) {
+    modal.classList.remove('is-active', 'active');
+    modal.style.display = '';
+    modal.style.opacity = '';
+    modal.style.pointerEvents = '';
+    modal.style.visibility = '';
+  }
+  const form = document.getElementById('admin-add-user-form');
+  if (form) form.reset();
+};
+
+window.adminCloseModal = function(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) {
+    modal.classList.remove('is-active', 'active');
+    modal.style.display = '';
+    modal.style.opacity = '';
+    modal.style.pointerEvents = '';
+    modal.style.visibility = '';
+  }
+};
+
+window.adminRefreshAllData = function() {
+  if (window.adminDashboard) {
+    if (typeof window.adminDashboard.resetFilters === 'function') {
+      window.adminDashboard.resetFilters();
+    }
+    window.adminDashboard.loadAllUsers();
+  }
+  if (window.discourseManager) {
+    if (typeof window.discourseManager.syncWithServer === 'function') {
+      window.discourseManager.syncWithServer();
+    }
+    if (typeof window.discourseManager.renderAdminTable === 'function') {
+      window.discourseManager.renderAdminTable('admin-discourses-tbody', 'admin-discourse-empty');
+    }
+  }
+  if (window.quizEngine) {
+    window.quizEngine.syncQuizzesWithServer();
+    window.quizEngine.syncResultsWithServer();
+    if (typeof window.quizEngine.refreshActiveViews === 'function') {
+      window.quizEngine.refreshActiveViews();
+    }
+  }
+  if (typeof window.updateAdminGlobalStats === 'function') {
+    window.updateAdminGlobalStats();
+  }
+  if (typeof window.showToast === 'function') {
+    window.showToast('✅ Admin dashboard data refreshed & filters reset!', 'success');
+  }
+};
+
+window.adminExportSeekersCSV = function() {
+  if (window.adminDashboard && typeof window.adminDashboard.exportUsersCSV === 'function') {
+    window.adminDashboard.exportUsersCSV();
+  } else {
+    alert('Seeker data is loading, please try again in a moment.');
   }
 };
 
@@ -956,6 +1455,9 @@ function initAdminInstance() {
   if (typeof window.loadAdminNoticeForm === 'function') {
     window.loadAdminNoticeForm();
   }
+  if (typeof window.updateAdminGlobalStats === 'function') {
+    window.updateAdminGlobalStats();
+  }
 }
 
 if (document.readyState === 'loading') {
@@ -963,3 +1465,5 @@ if (document.readyState === 'loading') {
 } else {
   initAdminInstance();
 }
+
+})(window, document);

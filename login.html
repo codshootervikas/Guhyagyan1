@@ -192,7 +192,7 @@
         <div class="form-group">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
             <label class="form-label" for="login-password" style="margin-bottom: 0;">Sacred Passphrase <span class="req">*</span></label>
-            <a href="javascript:void(0)" onclick="window.showToast('Recite the Gayatri Mantra or reset your passphrase with inner silence.', 'info')" style="font-size: 0.8rem; color: var(--gold-primary); text-decoration: none;">Forgotten Passphrase?</a>
+            <a href="javascript:void(0)" onclick="window.openSeekerForgotModal()" style="font-size: 0.82rem; color: var(--gold-light); text-decoration: underline; cursor: pointer; font-weight: 600;" title="पासवर्ड भूल गए? नया पासवर्ड बनाएं">पासवर्ड भूल गए? (Reset Passphrase)</a>
           </div>
           <div class="input-with-icon">
             <span class="input-icon">🔒</span>
@@ -238,14 +238,89 @@
     </div>
   </div>
 
+  <!-- Seeker Passphrase Reset / Forgot Password Modal -->
+  <div class="modal-overlay" id="seeker-forgot-modal" role="dialog" aria-modal="true" style="display: none; align-items: center; justify-content: center; z-index: 10000; background: rgba(5, 2, 1, 0.88); backdrop-filter: blur(12px);">
+    <div class="modal-dialog" style="max-width: 480px; width: 92%; background: linear-gradient(145deg, rgba(26, 12, 6, 0.98) 0%, rgba(12, 4, 1, 0.98) 100%); border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 18px; padding: 2rem; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(245, 158, 11, 0.15); position: relative;">
+      <button type="button" onclick="window.closeSeekerForgotModal()" style="position: absolute; top: 1rem; right: 1rem; background: transparent; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; line-height: 1;" aria-label="Close modal">&times;</button>
+
+      <div style="text-align: center; margin-bottom: 1.25rem;">
+        <div style="font-size: 2.2rem; margin-bottom: 0.35rem;">🔐</div>
+        <div class="sanskrit-subtitle" style="justify-content: center; margin-bottom: 0.35rem;">पासवर्ड रीसेट • Passphrase Recovery</div>
+        <h3 class="font-cinzel" style="color: #fff; font-size: 1.35rem; margin-bottom: 0.35rem;">
+          Reset Your <span class="gold-gradient-text">Sacred Passphrase</span>
+        </h3>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.45; margin: 0;">
+          अपना पंजीकृत ईमेल और नया पासवर्ड दर्ज करें। सत्यापन के पश्चात आपका नया पासवर्ड तुरंत सक्रिय हो जाएगा।
+        </p>
+      </div>
+
+      <!-- Error Box -->
+      <div id="forgot-modal-error" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.5); border-radius: 10px; padding: 0.65rem 0.85rem; font-size: 0.82rem; color: #fca5a5; margin-bottom: 1rem;"></div>
+
+      <form id="seeker-forgot-form" onsubmit="window.handleSeekerPasswordReset(event)">
+        <!-- Registered Email -->
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" for="forgot-seeker-email" style="font-size: 0.82rem; color: var(--gold-light);">
+            पंजीकृत ईमेल (Registered Email) <span class="req">*</span>
+          </label>
+          <div class="input-with-icon">
+            <span class="input-icon">✉️</span>
+            <input type="email" id="forgot-seeker-email" class="form-input" placeholder="e.g. seeker@guhyagyan.org" required style="background: rgba(10, 4, 2, 0.95); font-size: 0.9rem;">
+          </div>
+        </div>
+
+        <!-- Registered Name (Optional Verification) -->
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" for="forgot-seeker-name" style="font-size: 0.82rem; color: var(--text-secondary);">
+            साधक का नाम (Seeker Name Verification - Optional)
+          </label>
+          <div class="input-with-icon">
+            <span class="input-icon">👤</span>
+            <input type="text" id="forgot-seeker-name" class="form-input" placeholder="e.g. Ananda Giri" style="background: rgba(10, 4, 2, 0.95); font-size: 0.9rem;">
+          </div>
+        </div>
+
+        <!-- New Passphrase -->
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" for="forgot-seeker-new-pass" style="font-size: 0.82rem; color: var(--gold-light);">
+            नया पासवर्ड बनाएं (New Passphrase) <span class="req">*</span>
+          </label>
+          <div class="input-with-icon">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="forgot-seeker-new-pass" class="form-input" placeholder="Enter new secret passphrase" required minlength="4" style="background: rgba(10, 4, 2, 0.95); font-size: 0.9rem;">
+          </div>
+        </div>
+
+        <!-- Confirm Passphrase -->
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+          <label class="form-label" for="forgot-seeker-confirm-pass" style="font-size: 0.82rem; color: var(--gold-light);">
+            पासवर्ड की पुष्टि करें (Confirm Passphrase) <span class="req">*</span>
+          </label>
+          <div class="input-with-icon">
+            <span class="input-icon">🔑</span>
+            <input type="password" id="forgot-seeker-confirm-pass" class="form-input" placeholder="Re-enter new passphrase" required minlength="4" style="background: rgba(10, 4, 2, 0.95); font-size: 0.9rem;">
+          </div>
+        </div>
+
+        <!-- Modal Actions -->
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="window.closeSeekerForgotModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="forgot-modal-submit-btn" style="font-weight: 700;">
+            <span>🔐 Set New Passphrase &amp; Sign In</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container"></div>
 
   <!-- Scripts -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-config.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/auth.js?v=5.8"></script>
+  <script src="js/main.js?v=5.8"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async></script>
+  <script src="js/supabase-config.js?v=5.8" defer></script>
   <script>
     // Demo account quick login
     async function fillAndLoginDemo() {

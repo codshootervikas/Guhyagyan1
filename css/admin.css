@@ -4,20 +4,56 @@
 
 /* Admin Auth Gate Screen */
 .admin-gate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: radial-gradient(circle at 50% 30%, #1f0a04 0%, #0d0402 60%, #050201 100%);
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.admin-gate-overlay.hidden {
   display: none !important;
 }
 
 .admin-gate-card {
   width: 100%;
-  max-width: 460px;
-  background: linear-gradient(135deg, rgba(22, 26, 58, 0.9) 0%, rgba(11, 13, 28, 0.95) 100%);
-  border: 1px solid rgba(230, 183, 71, 0.35);
-  border-radius: 24px;
+  max-width: 480px;
+  background: linear-gradient(145deg, rgba(35, 14, 6, 0.94) 0%, rgba(18, 6, 2, 0.98) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 26px;
   padding: 2.75rem 2.25rem;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(230, 183, 71, 0.15);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9), 0 0 45px rgba(234, 88, 12, 0.25);
   text-align: center;
   position: relative;
   overflow: hidden;
+  animation: adminCardEnter 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes adminCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.admin-gate-card.shake {
+  animation: adminShake 0.45s ease-in-out;
+}
+
+@keyframes adminShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-10px); }
+  40%, 80% { transform: translateX(10px); }
 }
 
 .admin-gate-card::before {
@@ -27,21 +63,21 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: var(--grad-gold);
+  background: linear-gradient(90deg, #b45309, #f59e0b, #ea580c, #b45309);
 }
 
 .admin-lock-icon {
-  width: 64px;
-  height: 64px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
-  background: rgba(230, 183, 71, 0.12);
-  border: 1px solid var(--gold-primary);
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.2) 0%, rgba(234, 88, 12, 0.05) 70%);
+  border: 1.5px solid var(--gold-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto 1.25rem auto;
-  font-size: 1.75rem;
-  box-shadow: 0 0 20px rgba(230, 183, 71, 0.25);
+  font-size: 2rem;
+  box-shadow: 0 0 25px rgba(245, 158, 11, 0.35);
 }
 
 /* Admin Dashboard Layout */
@@ -439,13 +475,16 @@
   padding: 1.5rem;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
 }
 
 .admin-modal.is-active,
 .admin-modal.active {
-  opacity: 1;
-  pointer-events: auto;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
+  display: flex !important;
 }
 
 .admin-modal-backdrop {

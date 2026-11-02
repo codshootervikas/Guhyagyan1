@@ -724,16 +724,27 @@ window.loadLiveClassNotice = async function() {
   const isDismissed = sessionStorage.getItem('gg_notice_dismissed') === 'true';
 
   if (notice && notice.status && notice.status !== 'active') {
+    const isTodayLive = notice.status === 'today_live';
+    const isCancelled = notice.status === 'cancelled';
+
     // Show Top Urgent Alert Banner
     if (topBanner && !isDismissed) {
       topBanner.style.display = 'block';
+      if (isTodayLive) {
+        topBanner.classList.add('banner-today-live');
+      } else {
+        topBanner.classList.remove('banner-today-live');
+      }
       const badge = document.getElementById('urgent-badge-text');
       const msg = document.getElementById('urgent-msg-text');
       if (badge) {
-        badge.textContent = notice.status === 'cancelled' ? '⚠️ CLASS CANCELLED TODAY' : '📢 SCHEDULE UPDATE';
+        badge.textContent = isTodayLive 
+          ? "🟢 TODAY'S LIVE CLASS • आज लाइव क्लास है!" 
+          : (isCancelled ? '⚠️ CLASS CANCELLED TODAY' : '📢 SCHEDULE UPDATE');
       }
       if (msg) {
-        msg.innerHTML = `<strong>${notice.title || 'Notice'}:</strong> ${notice.message || ''} <span style="color: #fef08a; font-weight: 600;">(Resumes: ${notice.resumesAt || 'Next Session'})</span>`;
+        const timeNote = notice.resumesAt ? ` <span style="color: ${isTodayLive ? '#86efac' : '#fef08a'}; font-weight: 600;">(Timing: ${notice.resumesAt})</span>` : '';
+        msg.innerHTML = `<strong>${notice.title || 'Notice'}:</strong> ${notice.message || ''}${timeNote}`;
       }
     }
     if (normalHeaderBanner && !isDismissed) {
@@ -752,24 +763,29 @@ window.loadLiveClassNotice = async function() {
       if (title && notice.title) title.textContent = notice.title;
       if (msg && notice.message) msg.textContent = notice.message;
       if (resump && notice.resumesAt) resump.textContent = notice.resumesAt;
-      if (tag) tag.textContent = notice.status === 'cancelled' ? 'IMPORTANT SATSANG NOTICE' : 'SCHEDULE UPDATE';
+      if (tag) tag.textContent = isTodayLive ? "TODAY'S SPECIAL LIVE SATSANG" : (isCancelled ? 'IMPORTANT SATSANG NOTICE' : 'SCHEDULE UPDATE');
       if (pill) {
-        pill.innerHTML = notice.status === 'cancelled'
-          ? '<span class="beacon-pulse-red"></span><span>Cancelled Today</span>'
-          : '<span class="beacon-pulse-amber"></span><span>Time Changed</span>';
+        pill.innerHTML = isTodayLive
+          ? '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-right:6px;box-shadow:0 0 10px #22c55e;"></span><span>Live Class Today</span>'
+          : (isCancelled
+            ? '<span class="beacon-pulse-red"></span><span>Cancelled Today</span>'
+            : '<span class="beacon-pulse-amber"></span><span>Time Changed</span>');
       }
     }
 
     // Update Live Session Status Badge
     if (statusBadgeText) {
-      statusBadgeText.textContent = notice.status === 'cancelled' ? '⚠️ Cancelled Today' : '⏰ Schedule Updated';
+      statusBadgeText.textContent = isTodayLive ? '🟢 Live Class Today • 8:30 PM' : (isCancelled ? '⚠️ Cancelled Today' : '⏰ Schedule Updated');
     }
     if (statusBadge) {
       statusBadge.classList.add('status-pill-alert');
     }
   } else {
     // Normal schedule
-    if (topBanner) topBanner.style.display = 'none';
+    if (topBanner) {
+      topBanner.style.display = 'none';
+      topBanner.classList.remove('banner-today-live');
+    }
     if (normalHeaderBanner) normalHeaderBanner.style.display = 'block';
     if (secNoticeBox) secNoticeBox.style.display = 'none';
     if (statusBadgeText) statusBadgeText.textContent = 'Ongoing Class • Mon to Fri';
@@ -791,37 +807,153 @@ window.dismissUrgentNotice = function() {
 window.notificationsList = [];
 window.currentNotifFilter = 'all';
 
+// Clean & Resolve Safe Notification Target URLs
+window.resolveSafeNotificationLink = function(notif) {
+  if (!notif) return 'index.html#harinama-chintamani';
+  var rawLink = (notif.link || '').trim();
+
+  // If rawLink contains newlines, unencoded text, emojis, or is corrupted message
+  if (!rawLink || rawLink.includes('\n') || rawLink.includes('\r') || rawLink.length > 250 || rawLink.startsWith('🌸') || rawLink.includes('*Brajdhan') || rawLink === '#') {
+    if (notif.type === 'class' || (notif.title && notif.title.toLowerCase().includes('class'))) {
+      return 'index.html#harinama-chintamani';
+    }
+    if (notif.type === 'video') return 'index.html#discourses';
+    if (notif.type === 'quiz') return 'quiz.html';
+    return 'index.html';
+  }
+
+  // If clean external link or valid relative path
+  if (rawLink.startsWith('http://') || rawLink.startsWith('https://')) {
+    return rawLink;
+  }
+  if (rawLink.startsWith('#')) {
+    return 'index.html' + rawLink;
+  }
+  if (rawLink.includes('.html') || rawLink.includes('#')) {
+    return rawLink;
+  }
+
+  if (notif.type === 'class' || (notif.title && notif.title.toLowerCase().includes('class'))) {
+    return 'index.html#harinama-chintamani';
+  }
+  return 'index.html';
+};
+
+// User Session & Persistent Notification State Helpers
+window.getNotifActiveUserKey = function() {
+  try {
+    const rawSeeker = localStorage.getItem('guhyagyan_active_seeker');
+    if (rawSeeker) {
+      const s = JSON.parse(rawSeeker);
+      if (s && (s.email || s.id)) {
+        return 'seeker_' + (s.email || s.id).toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+      }
+    }
+    const admin = localStorage.getItem('guhyagyan_admin_session');
+    if (admin === 'true') {
+      return 'admin_sanctum';
+    }
+  } catch(e) {}
+  return 'device_user';
+};
+
+window.isNotifReadByUser = function(notifId) {
+  const userKey = window.getNotifActiveUserKey();
+  try {
+    const raw = localStorage.getItem('gg_user_read_notifs');
+    if (raw) {
+      const map = JSON.parse(raw);
+      if (map && map[userKey] && map[userKey][notifId]) return true;
+    }
+  } catch(e) {}
+  return false;
+};
+
+window.markNotifReadByUser = function(notifId, isRead = true) {
+  const userKey = window.getNotifActiveUserKey();
+  try {
+    let map = {};
+    const raw = localStorage.getItem('gg_user_read_notifs');
+    if (raw) map = JSON.parse(raw);
+    if (!map[userKey]) map[userKey] = {};
+    if (isRead) {
+      map[userKey][notifId] = true;
+    } else {
+      delete map[userKey][notifId];
+    }
+    localStorage.setItem('gg_user_read_notifs', JSON.stringify(map));
+  } catch(e) {}
+};
+
+window.isPopupSeenByUser = function(notifId) {
+  const userKey = window.getNotifActiveUserKey();
+  try {
+    const raw = localStorage.getItem('gg_user_popup_seen');
+    if (raw) {
+      const map = JSON.parse(raw);
+      if (map && map[userKey] && map[userKey][notifId]) return true;
+    }
+  } catch(e) {}
+  return false;
+};
+
+window.markPopupSeenByUser = function(notifId) {
+  const userKey = window.getNotifActiveUserKey();
+  try {
+    let map = {};
+    const raw = localStorage.getItem('gg_user_popup_seen');
+    if (raw) map = JSON.parse(raw);
+    if (!map[userKey]) map[userKey] = {};
+    map[userKey][notifId] = true;
+    localStorage.setItem('gg_user_popup_seen', JSON.stringify(map));
+  } catch(e) {}
+};
+
 window.loadNotifications = async function() {
   let list = [];
 
-  // 1. Try local storage
+  // 1. Fetch fresh list from server first to prevent stale corrupted links
   try {
-    const raw = localStorage.getItem('gg_notifications');
-    if (raw) list = JSON.parse(raw);
+    const res = await fetch('data/notifications.json?v=' + Date.now());
+    if (res.ok) {
+      const serverList = await res.json();
+      if (Array.isArray(serverList) && serverList.length > 0) {
+        list = serverList;
+      }
+    }
   } catch (e) {}
 
-  // 2. Fallback to data/notifications.json if not present
+  // 2. Fallback to localStorage if server not reachable
   if (!list || list.length === 0) {
     try {
-      const res = await fetch('data/notifications.json?t=' + Date.now());
-      if (res.ok) {
-        list = await res.json();
-      }
+      const raw = localStorage.getItem('gg_notifications');
+      if (raw) list = JSON.parse(raw);
     } catch (e) {}
   }
 
-  // Fallback defaults if still empty
+  // 3. Fallback defaults if still empty
   if (!list || list.length === 0) {
     list = [
+      {
+        id: 'notif-1793613615273',
+        type: 'class',
+        badge: '🟢 आज लाइव क्लास है',
+        title: "🟢 आज शाम 8:30 बजे Live Class है!",
+        message: "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live satsang class hogi. Class page par jaane ke liye click karein.",
+        link: "index.html#harinama-chintamani",
+        time: "Just Now",
+        showPopup: true,
+        read: false
+      },
       {
         id: 'notif-1',
         type: 'video',
         badge: 'NEW VIDEO',
         title: "Harinama Chintamani Satsang Uploaded",
         message: "HG Vraj Kishor Das ji ka naya live satsang video YouTube par uplabdh hai. Dekhne ke liye click karein.",
-        link: "#youtube-live-player-section",
+        link: "index.html#discourses",
         time: "Just Now",
-        read: false
+        read: true
       },
       {
         id: 'notif-2',
@@ -829,26 +961,33 @@ window.loadNotifications = async function() {
         badge: 'NEW QUIZ',
         title: "Daily Vedic Wisdom Quiz Live!",
         message: "Ramayana evam Indian Knowledge System (IKS) par aadharit aaj ka naya quiz live hai. Apne gyan ki pariksha karein.",
-        link: "#interactive-sadhana",
+        link: "quiz.html",
         time: "Today",
-        read: false
-      },
-      {
-        id: 'notif-3',
-        type: 'class',
-        badge: 'LIVE CLASS',
-        title: "Daily Live Satsang (8:30 PM IST)",
-        message: "'Harinama Chintamani' par daily discourse Zoom & YouTube Live par somwar se shukrawar chalu hai.",
-        link: "#harinama-chintamani",
-        time: "Mon–Fri",
-        read: false
+        read: true
       }
     ];
   }
 
+  // Sanitize all links in list and merge per-user persistent read state
+  list.forEach(n => {
+    n.link = window.resolveSafeNotificationLink(n);
+    if (window.isNotifReadByUser(n.id)) {
+      n.read = true;
+    } else if (n.read === undefined) {
+      n.read = false;
+    }
+  });
+
+  try {
+    localStorage.setItem('gg_notifications', JSON.stringify(list));
+  } catch(e) {}
+
   window.notificationsList = list;
   window.updateNotificationBadgeCount();
   window.renderNotifications();
+  if (typeof window.checkAndShowNotificationPopup === 'function') {
+    window.checkAndShowNotificationPopup(list);
+  }
 };
 
 window.updateNotificationBadgeCount = function() {
@@ -878,15 +1017,21 @@ window.renderNotifications = function() {
   if (!container) return;
 
   const filter = window.currentNotifFilter;
-  const items = filter === 'all' 
-    ? window.notificationsList 
-    : window.notificationsList.filter(n => n.type === filter);
+  let items = window.notificationsList;
+  if (filter === 'unread') {
+    items = window.notificationsList.filter(n => !n.read);
+  } else if (filter !== 'all') {
+    items = window.notificationsList.filter(n => n.type === filter);
+  }
 
   if (items.length === 0) {
+    const emptyMsg = filter === 'unread' 
+      ? 'Sabhi suchnayein dekhi ja chuki hain (All caught up! 🎉)' 
+      : 'Koi nayi suchna nahi hai (No notifications)';
     container.innerHTML = `
       <div class="notif-empty-state">
-        <div class="notif-empty-icon">🔔</div>
-        <p style="margin: 0; font-size: 0.88rem;">Koi nayi suchna nahi hai (No notifications)</p>
+        <div class="notif-empty-icon">${filter === 'unread' ? '✅' : '🔔'}</div>
+        <p style="margin: 0; font-size: 0.88rem;">${emptyMsg}</p>
       </div>
     `;
     return;
@@ -899,21 +1044,36 @@ window.renderNotifications = function() {
     general: '🌸'
   };
 
-  container.innerHTML = items.map(n => `
-    <a href="${n.link || 'javascript:void(0)'}" class="notif-item ${n.read ? '' : 'unread'}" onclick="window.handleNotificationClick('${n.id}', event)">
-      <div class="notif-item-icon-wrap notif-icon-${n.type || 'general'}">
-        <span>${icons[n.type] || '🔔'}</span>
-      </div>
-      <div class="notif-item-content">
-        <div class="notif-item-top">
-          <span class="notif-type-tag tag-${n.type || 'general'}">${n.badge || n.type || 'NOTICE'}</span>
-          <span class="notif-time">${n.time || 'Recently'}</span>
+  container.innerHTML = items.map(n => {
+    const safeUrl = window.resolveSafeNotificationLink(n);
+    const isRead = n.read === true;
+    return `
+      <div class="notif-item ${isRead ? 'read' : 'unread'}" style="cursor: pointer;" onclick="window.handleNotificationClick('${n.id}', event)">
+        <div class="notif-item-icon-wrap notif-icon-${n.type || 'general'}">
+          <span>${icons[n.type] || '🔔'}</span>
         </div>
-        <h5 class="notif-title">${n.title || ''}</h5>
-        <p class="notif-desc">${n.message || ''}</p>
+        <div class="notif-item-content">
+          <div class="notif-item-top">
+            <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+              <span class="notif-type-tag tag-${n.type || 'general'}">${n.badge || n.type || 'NOTICE'}</span>
+              ${isRead 
+                ? '<span class="notif-status-pill status-seen">✓ देखा गया (Seen)</span>' 
+                : '<span class="notif-status-pill status-unread">● अभी देखा नहीं (New)</span>'
+              }
+            </div>
+            <span class="notif-time">${n.time || 'Recently'}</span>
+          </div>
+          <h5 class="notif-title" style="${isRead ? 'color: #d1d5db; font-weight: 500;' : 'color: #ffffff; font-weight: 700;'}">${n.title || ''}</h5>
+          <p class="notif-desc" style="${isRead ? 'color: #9ca3af;' : 'color: #fed7aa;'}">${n.message || ''}</p>
+          <div style="display: flex; justify-content: flex-end; margin-top: 0.35rem;">
+            <span style="font-size: 0.72rem; color: ${isRead ? 'var(--text-muted)' : 'var(--gold-light)'}; font-weight: 600;">
+              ${isRead ? 'खोलें (Open) →' : '👉 अभी देखें (Open New) →'}
+            </span>
+          </div>
+        </div>
       </div>
-    </a>
-  `).join('');
+    `;
+  }).join('');
 };
 
 window.toggleNotificationDropdown = function(e) {
@@ -950,26 +1110,65 @@ window.filterNotifications = function(type, e) {
 };
 
 window.handleNotificationClick = function(id, e) {
+  if (e) {
+    if (e.preventDefault) e.preventDefault();
+    if (e.stopPropagation) e.stopPropagation();
+  }
+
   const item = window.notificationsList.find(n => n.id === id);
   if (item) {
     item.read = true;
+    window.markNotifReadByUser(id, true);
+    window.markPopupSeenByUser(id);
     try {
       localStorage.setItem('gg_notifications', JSON.stringify(window.notificationsList));
     } catch (err) {}
     window.updateNotificationBadgeCount();
+    window.renderNotifications();
   }
   window.closeNotificationDropdown();
+
+  const targetUrl = window.resolveSafeNotificationLink(item);
+
+  // If target points to #harinama-chintamani (Live Class page/section)
+  if (targetUrl.includes('#harinama-chintamani')) {
+    const isCurrentIndex = window.location.pathname.endsWith('index.html') || window.location.pathname === '/' || window.location.pathname.endsWith('/');
+    if (isCurrentIndex) {
+      const sec = document.getElementById('harinama-chintamani');
+      if (sec) {
+        sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        sec.classList.add('highlight-section-glow');
+        setTimeout(() => sec.classList.remove('highlight-section-glow'), 3200);
+        return;
+      }
+    }
+    window.location.href = 'index.html#harinama-chintamani';
+    return;
+  }
+
+  // External web URL
+  if (targetUrl.startsWith('http://') || targetUrl.startsWith('https://')) {
+    window.open(targetUrl, '_blank');
+    return;
+  }
+
+  // Normal relative page navigation
+  window.location.href = targetUrl;
 };
 
 window.markAllNotificationsRead = function() {
-  window.notificationsList.forEach(n => n.read = true);
+  window.notificationsList.forEach(n => {
+    n.read = true;
+    window.markNotifReadByUser(n.id, true);
+    window.markPopupSeenByUser(n.id);
+  });
   try {
     localStorage.setItem('gg_notifications', JSON.stringify(window.notificationsList));
   } catch (err) {}
   window.updateNotificationBadgeCount();
   window.renderNotifications();
   if (typeof window.showToast === 'function') {
-    window.showToast('Sabhi notifications padhe huye mark kar diye gaye!', 'info');
+    window.showToast('Sabhi notifications padhe huye (Seen) mark kar diye gaye!', 'info');
   }
 };
 
@@ -983,5 +1182,139 @@ document.addEventListener('click', (e) => {
     if (!dropdown.contains(e.target) && (!bell || !bell.contains(e.target)) && (!mobBell || !mobBell.contains(e.target))) {
       dropdown.style.display = 'none';
     }
+  }
+});
+
+// ========================================================
+// On-Screen Floating Notification Popup (e.g. "आज क्लास है")
+// ========================================================
+window.renderScreenNotificationPopup = function(notif) {
+  if (!notif) return;
+
+  let container = document.getElementById('gg-screen-popup-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'gg-screen-popup-container';
+    container.className = 'gg-screen-popup-container';
+    document.body.appendChild(container);
+  }
+
+  const isClass = notif.type === 'class';
+  const badgeText = notif.badge || (isClass ? '🟢 आज लाइव क्लास है' : '🔔 NEW UPDATE');
+  const actionText = isClass ? 'क्लास पेज पर जाएँ (Open Class) →' : 'देखें (View Now) →';
+  const link = window.resolveSafeNotificationLink(notif);
+  const icon = isClass ? '🛕' : (notif.type === 'video' ? '📹' : (notif.type === 'quiz' ? '🏆' : '🌸'));
+
+  container.innerHTML = `
+    <div class="gg-screen-popup" id="gg-screen-popup" onclick="window.handleScreenPopupClick('${notif.id}', '${link}', event)" style="cursor: pointer;">
+      <div class="gg-popup-glow"></div>
+      <div class="gg-popup-header">
+        <div class="gg-popup-badge-wrap">
+          <span class="gg-popup-beacon ${isClass ? 'beacon-green' : ''}"></span>
+          <span class="gg-popup-badge">${badgeText}</span>
+        </div>
+        <button class="gg-popup-close-btn" onclick="window.dismissScreenPopup('${notif.id}', event)" aria-label="Close notification" title="Dismiss">✕</button>
+      </div>
+      <div class="gg-popup-body">
+        <div class="gg-popup-icon">${icon}</div>
+        <div class="gg-popup-text">
+          <h4 class="gg-popup-title">${notif.title || ''}</h4>
+          <p class="gg-popup-desc">${notif.message || ''}</p>
+        </div>
+      </div>
+      <div class="gg-popup-actions">
+        <a href="${link}" class="btn btn-primary btn-sm gg-popup-action-btn" onclick="window.handleScreenPopupClick('${notif.id}', '${link}', event)">
+          <span>${actionText}</span>
+        </a>
+      </div>
+    </div>
+  `;
+};
+
+window.dismissScreenPopup = function(notifId, e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  const popupEl = document.getElementById('gg-screen-popup');
+  if (popupEl) {
+    popupEl.classList.add('hiding');
+    setTimeout(() => {
+      const container = document.getElementById('gg-screen-popup-container');
+      if (container) container.remove();
+    }, 380);
+  }
+  if (notifId) {
+    window.markPopupSeenByUser(notifId);
+    window.markNotifReadByUser(notifId, true);
+    const item = window.notificationsList.find(n => n.id === notifId);
+    if (item) item.read = true;
+    window.updateNotificationBadgeCount();
+    window.renderNotifications();
+  }
+  try {
+    sessionStorage.setItem('gg_popup_dismissed_' + notifId, 'true');
+  } catch(e) {}
+};
+
+window.handleScreenPopupClick = function(notifId, targetUrl, e) {
+  if (e && e.target && e.target.closest('.gg-popup-close-btn')) return;
+  if (e && e.preventDefault) e.preventDefault();
+  if (notifId) {
+    window.markPopupSeenByUser(notifId);
+    window.markNotifReadByUser(notifId, true);
+    const item = window.notificationsList.find(n => n.id === notifId);
+    if (item) item.read = true;
+    window.updateNotificationBadgeCount();
+    window.renderNotifications();
+  }
+  window.dismissScreenPopup(notifId);
+
+  if (!targetUrl || targetUrl === '#') targetUrl = 'index.html#harinama-chintamani';
+
+  const isCurrentIndex = window.location.pathname.endsWith('index.html') || window.location.pathname === '/' || window.location.pathname.endsWith('/');
+
+  if (targetUrl.includes('#harinama-chintamani') && isCurrentIndex) {
+    const sec = document.getElementById('harinama-chintamani');
+    if (sec) {
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      sec.classList.add('highlight-section-glow');
+      setTimeout(() => sec.classList.remove('highlight-section-glow'), 3200);
+      return;
+    }
+  }
+
+  window.location.href = targetUrl;
+};
+
+window.checkAndShowNotificationPopup = function(list) {
+  if (!Array.isArray(list) || list.length === 0) return;
+  
+  // Find the latest notification that has popup enabled AND has NOT been seen or read yet by this user
+  const target = list.find(n => {
+    const wantsPopup = n.showPopup === true || n.type === 'class';
+    const isSeen = window.isPopupSeenByUser(n.id);
+    const isRead = window.isNotifReadByUser(n.id) || n.read === true;
+    return wantsPopup && !isSeen && !isRead;
+  });
+
+  if (target) {
+    // Delay slightly so page renders smoothly first
+    setTimeout(() => {
+      // Double check before rendering
+      if (!window.isPopupSeenByUser(target.id) && !window.isNotifReadByUser(target.id)) {
+        window.renderScreenNotificationPopup(target);
+      }
+    }, 1000);
+  }
+};
+
+// Cross-tab real-time sync for popup and urgent notice
+window.addEventListener('storage', (e) => {
+  if (e.key === 'gg_notifications' || e.key === 'gg_instant_popup_trigger') {
+    window.loadNotifications();
+  }
+  if (e.key === 'gg_live_class_notice') {
+    window.loadLiveClassNotice();
   }
 });

@@ -19,14 +19,150 @@
     rel="stylesheet">
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css?v=5.3">
-  <link rel="stylesheet" href="css/admin.css?v=5.3">
+  <link rel="stylesheet" href="css/style.css?v=5.7">
+  <link rel="stylesheet" href="css/admin.css?v=5.7">
 
-  <!-- Supabase Client CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Early Admin Authentication Check (Prevents Unauthorized Flash of Content) -->
+  <script>
+    (function() {
+      try {
+        var isAuth = sessionStorage.getItem('guhyagyan_admin_session') === 'true' ||
+                     localStorage.getItem('guhyagyan_admin_session') === 'true';
+        if (!isAuth) {
+          var blocker = document.createElement('style');
+          blocker.id = 'admin-gate-fouc-blocker';
+          blocker.innerHTML = '#admin-main-dashboard, #main-header { display: none !important; } #admin-gate-overlay { display: flex !important; }';
+          document.head.appendChild(blocker);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Early Fail-Safe Handlers for Tabs and Modals -->
+  <script>
+    window.switchAdminTab = window.switchAdminTab || function(tabName) {
+      var tabs = document.querySelectorAll('.admin-nav-tab');
+      tabs.forEach(function(t) {
+        if (t.getAttribute('data-target') === tabName) t.classList.add('active');
+        else t.classList.remove('active');
+      });
+      var panels = {
+        seekers: document.getElementById('admin-seekers-panel'),
+        discourses: document.getElementById('admin-discourse-panel'),
+        quizzes: document.getElementById('admin-quiz-panel'),
+        broadcast: document.getElementById('admin-broadcast-panel')
+      };
+      if (tabName === 'all') {
+        Object.values(panels).forEach(function(p) {
+          if (p) p.style.display = p.id === 'admin-broadcast-panel' ? 'grid' : 'block';
+        });
+      } else {
+        Object.keys(panels).forEach(function(k) {
+          if (panels[k]) {
+            if (k === tabName) {
+              panels[k].style.display = panels[k].id === 'admin-broadcast-panel' ? 'grid' : 'block';
+              panels[k].scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+              panels[k].style.display = 'none';
+            }
+          }
+        });
+      }
+    };
+
+    window.adminOpenAddSeekerModal = window.adminOpenAddSeekerModal || function() {
+      var m = document.getElementById('admin-add-user-modal');
+      if (m) {
+        m.classList.add('is-active', 'active');
+        m.style.display = 'flex';
+        m.style.opacity = '1';
+        m.style.pointerEvents = 'auto';
+        m.style.visibility = 'visible';
+      }
+    };
+
+    window.adminCloseAddSeekerModal = window.adminCloseAddSeekerModal || function() {
+      var m = document.getElementById('admin-add-user-modal');
+      if (m) {
+        m.classList.remove('is-active', 'active');
+        m.style.display = '';
+        m.style.opacity = '';
+        m.style.pointerEvents = '';
+        m.style.visibility = '';
+      }
+    };
+
+    window.adminCloseModal = window.adminCloseModal || function(id) {
+      var m = document.getElementById(id);
+      if (m) {
+        m.classList.remove('is-active', 'active');
+        m.style.display = '';
+        m.style.opacity = '';
+        m.style.pointerEvents = '';
+        m.style.visibility = '';
+      }
+    };
+  </script>
+
 </head>
 
 <body class="sanctuary-body">
+
+  <!-- ================= Master Admin Authentication Gate ================= -->
+  <div class="admin-gate-overlay" id="admin-gate-overlay">
+    <div class="admin-gate-card">
+      <div class="admin-lock-icon">🔒</div>
+      <div class="sanskrit-subtitle" style="justify-content: center; margin-bottom: 0.35rem;">
+        प्रशासनिक सुरक्षा द्वार • Executive Sanctum
+      </div>
+      <h2 class="font-cinzel" style="color: #fff; font-size: 1.55rem; margin-bottom: 0.4rem;">
+        Master Admin <span class="gold-gradient-text">Authentication</span>
+      </h2>
+      <p style="color: var(--text-secondary); font-size: 0.86rem; line-height: 1.5; margin-bottom: 1.4rem;">
+        This sanctuary contains confidential seeker profiles, discourses, examination records, and broadcast alerts. Authorized administrators only.
+      </p>
+
+      <form id="admin-gate-form" onsubmit="window.handleAdminLogin(event)">
+        <div class="form-group" style="text-align: left; margin-bottom: 1.15rem;">
+          <label class="form-label" for="admin-passcode-input" style="font-size: 0.82rem; color: var(--gold-light);">
+            Master Passcode / गुप्त सुरक्षा कुंजी <span class="req">*</span>
+          </label>
+          <div style="position: relative;">
+            <input type="password" id="admin-passcode-input" class="form-input" placeholder="Enter Master Admin Passcode..." required autofocus style="padding-right: 2.85rem; background: rgba(14, 5, 2, 0.95); font-size: 0.95rem; letter-spacing: 0.08em; border-color: rgba(245, 158, 11, 0.45);">
+            <button type="button" id="admin-toggle-pwd-btn" onclick="window.toggleAdminPasswordVisibility()" style="position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.1rem; padding: 0.25rem;" title="Show/Hide Passcode">
+              👁️
+            </button>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; font-size: 0.82rem;">
+          <label style="display: flex; align-items: center; gap: 0.45rem; color: var(--text-muted); cursor: pointer;">
+            <input type="checkbox" id="admin-remember-device" checked style="accent-color: var(--gold-primary);">
+            <span>Remember on this device</span>
+          </label>
+          <span style="color: var(--text-muted); font-size: 0.78rem;">Protected Session</span>
+        </div>
+
+        <!-- Error Feedback Message -->
+        <div id="admin-gate-error" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.45); border-radius: 10px; padding: 0.65rem 0.85rem; margin-bottom: 1.25rem; font-size: 0.84rem; color: #fca5a5; text-align: left;">
+          ⚠️ <strong>अमान्य पासकोड!</strong> कृपया सही व्यवस्थापक पासवर्ड दर्ज करें।
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.8rem 1.5rem; font-size: 0.95rem; font-weight: 700;">
+          <span>🔓 Unlock Admin Sanctum</span>
+        </button>
+      </form>
+
+      <div style="margin-top: 1.4rem; border-top: 1px solid rgba(245, 158, 11, 0.15); padding-top: 1.15rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
+        <a href="index.html" style="color: var(--text-muted); text-decoration: none; display: flex; align-items: center; gap: 0.35rem; transition: color 0.2s;">
+          <span>← Back to Sacred Home</span>
+        </a>
+        <span style="color: var(--gold-light); font-family: monospace; font-size: 0.76rem;">
+          Guhya Gyan v5.4
+        </span>
+      </div>
+    </div>
+  </div>
 
   <!-- Background Orbs -->
   <div class="hero-glow-orb hero-glow-1" style="top: 10%; left: 5%;"></div>
@@ -52,11 +188,12 @@
           <li><a href="quiz.html" class="nav-link">Vedic Quizzes</a></li>
           <li><a href="contact.html" class="nav-link">Contact</a></li>
           <li><a href="admin.html" class="nav-link active">Admin Dashboard</a></li>
+          <li><a href="javascript:void(0)" onclick="window.adminLogout()" class="nav-link" style="color: #fca5a5; font-weight: 700;">🔒 Exit Admin</a></li>
         </ul>
       </nav>
 
       <div class="nav-actions" id="nav-auth-actions">
-        <button class="btn btn-outline btn-sm" id="admin-logout-btn">
+        <button class="btn btn-outline btn-sm" id="admin-logout-btn" onclick="window.adminLogout()" title="Lock Admin Session">
           <span>🔒 Exit Admin</span>
         </button>
       </div>
@@ -66,7 +203,7 @@
   </header>
 
   <!-- ================= Main Admin Dashboard ================= -->
-  <main class="section-padding" id="admin-main-dashboard" style="padding-top: 130px; display: block;">
+  <main class="section-padding" id="admin-main-dashboard" style="padding-top: 130px; display: none;">
     <div class="container">
       
       <!-- Top Title Bar -->
@@ -82,14 +219,20 @@
         </div>
 
         <div class="admin-header-actions">
-          <button class="btn btn-outline btn-sm" id="admin-refresh-btn" onclick="window.adminDashboard.loadAllUsers(); window.updateAdminGlobalStats();" title="Refresh Seeker Records">
+          <button class="btn btn-outline btn-sm" id="admin-refresh-btn" onclick="window.adminRefreshAllData()" title="Refresh Seeker Records">
             <span>🔄 Refresh Data</span>
           </button>
-          <button class="btn btn-outline btn-sm" id="admin-export-csv-btn" title="Download CSV Spreadsheet">
+          <button class="btn btn-outline btn-sm" id="admin-export-csv-btn" onclick="window.adminExportSeekersCSV()" title="Download CSV Spreadsheet">
             <span>📊 Export Seekers</span>
           </button>
-          <button class="btn btn-primary btn-sm" id="admin-add-seeker-btn">
+          <button class="btn btn-outline btn-sm" onclick="window.adminOpenChangePasscodeModal()" title="Change Master Admin Passcode" style="border-color: rgba(245, 158, 11, 0.45);">
+            <span>🔑 Change Passcode</span>
+          </button>
+          <button class="btn btn-primary btn-sm" id="admin-add-seeker-btn" onclick="window.adminOpenAddSeekerModal()">
             <span>➕ Initiate Seeker</span>
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="window.adminLogout()" title="Log out and lock admin sanctum" style="border-color: rgba(239, 68, 68, 0.65); color: #fca5a5; background: rgba(239, 68, 68, 0.12); font-weight: 700;">
+            <span>🔒 Exit Admin</span>
           </button>
         </div>
       </div>
@@ -175,7 +318,7 @@
             <p class="admin-panel-desc" id="filtered-count-display">Showing all seekers registered in Guhya Gyan Foundation</p>
           </div>
           <div>
-            <button class="btn btn-primary btn-sm" onclick="window.adminDashboard.openAddUserModal()">
+            <button class="btn btn-primary btn-sm" onclick="window.adminOpenAddSeekerModal()">
               <span>➕ Add Seeker</span>
             </button>
           </div>
@@ -190,7 +333,7 @@
 
           <div class="admin-filters">
             <select class="admin-select" id="admin-filter-path" aria-label="Filter by Spiritual Path">
-              <option value="all">All Wisdom Lineages</option>
+              <option value="all" selected>All Wisdom Lineages</option>
               <option value="Advaita">Advaita Vedanta</option>
               <option value="Kundalini">Kundalini Vidya</option>
               <option value="Kashmir">Kashmir Shaivism</option>
@@ -199,7 +342,7 @@
             </select>
 
             <select class="admin-select" id="admin-filter-source" aria-label="Filter by Storage Source">
-              <option value="all">All Storage Sources</option>
+              <option value="all" selected>All Storage Sources</option>
               <option value="cloud">Supabase Cloud Only</option>
               <option value="local">Local Vault Only</option>
             </select>
@@ -227,10 +370,15 @@
           </table>
 
           <!-- Empty State -->
-          <div class="admin-empty-state" id="admin-empty-state" style="display: none;">
-            <div class="admin-empty-icon">📿</div>
-            <h3 class="font-cinzel" style="color: #fff; margin-bottom: 0.5rem;">No Seekers Found</h3>
-            <p style="font-size: 0.9rem;">No registered seeker matches the current search and filter criteria.</p>
+          <div class="admin-empty-state" id="admin-empty-state" style="display: none; padding: 2.5rem 1rem; text-align: center;">
+            <div class="admin-empty-icon" style="font-size: 2.5rem; margin-bottom: 0.5rem;">📿</div>
+            <h3 class="font-cinzel" style="color: #fff; margin-bottom: 0.5rem; font-size: 1.25rem;">No Seekers Found</h3>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); max-width: 440px; margin: 0 auto 1.25rem;">
+              इस फ़िल्टर या खोज के अनुसार कोई साधक नहीं मिला। सभी साधकों की सूची देखने के लिए फ़िल्टर रीसेट करें।
+            </p>
+            <button type="button" class="btn btn-outline btn-sm" onclick="if(window.adminDashboard) window.adminDashboard.resetFilters()" style="border-color: rgba(245, 158, 11, 0.45); color: var(--gold-light); font-weight: 600;">
+              <span>🔄 Reset Filters (सभी साधक दिखाएं)</span>
+            </button>
           </div>
         </div>
       </div>
@@ -381,6 +529,9 @@
               ⚡ 1-Click Presets:
             </div>
             <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+              <button type="button" class="btn btn-sm" style="background: rgba(34, 197, 94, 0.2); border: 1px solid rgba(34, 197, 94, 0.6); color: #86efac; font-size: 0.75rem; padding: 0.25rem 0.6rem;" onclick="window.setNoticePreset('today_live')">
+                <span>🟢 आज क्लास है (Live Today)</span>
+              </button>
               <button type="button" class="btn btn-sm btn-danger" style="font-size: 0.75rem; padding: 0.25rem 0.6rem;" onclick="window.setNoticePreset('cancelled')">
                 <span>⚠️ Cancel Today</span>
               </button>
@@ -399,6 +550,7 @@
               <label class="form-label" for="notice-status-select" style="font-size: 0.82rem;">Broadcast Status</label>
               <select class="admin-select" id="notice-status-select" style="width: 100%; font-size: 0.85rem;" onchange="window.updateNoticePreview()">
                 <option value="active">✅ Normal Schedule (Class Active)</option>
+                <option value="today_live">🟢 Today's Live Class (आज लाइव क्लास है)</option>
                 <option value="cancelled">⚠️ Cancelled Today (आज क्लास रद्द है)</option>
                 <option value="rescheduled">⏰ Rescheduled / Time Changed (समय बदला है)</option>
                 <option value="special">🪔 Special Satsang Announcement</option>
@@ -445,8 +597,26 @@
                 <h2 class="admin-panel-title font-cinzel" style="margin: 0; font-size: 1.25rem;">Push Notifications Dispatcher</h2>
               </div>
               <p class="admin-panel-desc" style="margin-top: 0.35rem; font-size: 0.82rem;">
-                Send live notifications for new video uploads, quizzes, or general announcements to the Bell Icon.
+                Send live notifications for new video uploads, quizzes, or general announcements to the Bell Icon and Live Screen Popup.
               </p>
+            </div>
+          </div>
+
+          <!-- 1-Click Fast Presets -->
+          <div style="background: rgba(20, 8, 3, 0.6); padding: 0.85rem; border-radius: 12px; border: 1px solid rgba(245, 158, 11, 0.2); margin-bottom: 1.25rem;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--gold-light); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">
+              ⚡ 1-Click Presets (एक क्लिक में सूचना भरें):
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+              <button type="button" class="btn btn-sm" style="background: rgba(34, 197, 94, 0.2); border: 1px solid rgba(34, 197, 94, 0.6); color: #86efac; font-size: 0.76rem; padding: 0.3rem 0.65rem;" onclick="window.setNotifPreset('today_class')">
+                <span>🟢 आज क्लास है (Live Class Today)</span>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline" style="font-size: 0.76rem; padding: 0.3rem 0.65rem;" onclick="window.setNotifPreset('new_video')">
+                <span>📹 नया वीडियो अपलोड</span>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline" style="font-size: 0.76rem; padding: 0.3rem 0.65rem;" onclick="window.setNotifPreset('new_quiz')">
+                <span>🏆 नया क्विज़ जारी</span>
+              </button>
             </div>
           </div>
 
@@ -454,31 +624,44 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 1rem;">
               <div>
                 <label class="form-label" style="font-size: 0.82rem;">Notification Type</label>
-                <select class="admin-select" id="notif-type-select" style="width: 100%; font-size: 0.85rem;">
+                <select class="admin-select" id="notif-type-select" style="width: 100%; font-size: 0.85rem;" onchange="window.handleNotifTypeChange(this.value)">
+                  <option value="class" selected>🟢 Class Schedule (आज क्लास है)</option>
                   <option value="video">📹 New Video</option>
                   <option value="quiz">🧩 New Quiz</option>
-                  <option value="class">🛕 Class Schedule</option>
                   <option value="general">🌸 Announcement</option>
                 </select>
               </div>
               <div>
-                <label class="form-label" style="font-size: 0.82rem;">Action Link</label>
-                <input type="text" class="form-input" id="notif-link-input" placeholder="e.g. quiz.html or #discourses" required style="font-size: 0.85rem;">
+                <label class="form-label" style="font-size: 0.82rem;">
+                  Action Link <span style="font-size: 0.72rem; color: #86efac; font-weight: normal;">(वैकल्पिक / Optional - खाली छोड़ सकते हैं)</span>
+                </label>
+                <input type="text" class="form-input" id="notif-link-input" value="index.html#harinama-chintamani" placeholder="खाली छोड़ सकते हैं (ऑटोमैटिक क्लास पेज खुलेगा)" style="font-size: 0.85rem;">
               </div>
             </div>
 
             <div style="margin-bottom: 1rem;">
               <label class="form-label" style="font-size: 0.82rem;">Notification Title</label>
-              <input type="text" class="form-input" id="notif-title-input" placeholder="e.g. Harinama Chintamani Video #15 Live" required style="font-size: 0.85rem;">
+              <input type="text" class="form-input" id="notif-title-input" value="🟢 आज शाम 8:30 बजे Live Class है!" placeholder="e.g. आज शाम 8:30 बजे Harinama Chintamani Live Class" required style="font-size: 0.85rem;">
             </div>
 
-            <div style="margin-bottom: 1.25rem;">
+            <div style="margin-bottom: 1rem;">
               <label class="form-label" style="font-size: 0.82rem;">Message Body</label>
               <textarea class="form-input" id="notif-message-input" rows="3" placeholder="Brief announcement description..." required style="font-size: 0.85rem;"></textarea>
             </div>
 
+            <!-- Instant Screen Popup Option -->
+            <div style="margin-bottom: 1.25rem; background: rgba(34, 197, 94, 0.08); border: 1px dashed rgba(34, 197, 94, 0.4); border-radius: 10px; padding: 0.75rem 0.9rem;">
+              <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; color: #86efac; font-size: 0.83rem; font-weight: 600; margin: 0;">
+                <input type="checkbox" id="notif-show-popup" checked style="accent-color: #22c55e; width: 17px; height: 17px; cursor: pointer;">
+                <span>⚡ Show Instant Screen Popup to Everyone (स्क्रीन पर लाइव पॉपअप दिखाएं)</span>
+              </label>
+              <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 0.3rem; margin-left: 1.7rem;">
+                इस विकल्प से सभी विजिटर्स को वेबसाइट स्क्रीन पर तुरंत क्लास का फ्लोटिंग पॉपअप दिखाई देगा।
+              </div>
+            </div>
+
             <button type="submit" class="btn btn-primary btn-sm" style="width: 100%; justify-content: center; margin-top: auto;">
-              <span>🔔 Publish to Bell Icon</span>
+              <span>🔔 Publish Notification &amp; Screen Popup</span>
             </button>
 
             <div style="background: rgba(20, 8, 3, 0.4); border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 12px; padding: 0.85rem; margin-top: 1.25rem;">
@@ -486,7 +669,7 @@
                 📌 Quick Note:
               </div>
               <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin: 0;">
-                All notifications published here appear instantaneously on the top right bell icon with an unread badge counter for all website visitors.
+                All notifications published here appear instantaneously on the top right bell icon with an unread badge counter, and as a floating card popup for all active devotees.
               </p>
             </div>
           </form>
@@ -501,7 +684,7 @@
   <div class="admin-modal" id="admin-user-details-modal" role="dialog" aria-modal="true">
     <div class="admin-modal-backdrop"></div>
     <div class="admin-modal-dialog">
-      <button class="admin-modal-close" onclick="window.adminDashboard.closeModal('admin-user-details-modal')" aria-label="Close modal">✕</button>
+      <button class="admin-modal-close" onclick="window.adminCloseModal('admin-user-details-modal')" aria-label="Close modal">✕</button>
       <div id="user-details-content">
         <!-- Rendered by js/admin.js -->
       </div>
@@ -512,7 +695,7 @@
   <div class="admin-modal" id="admin-edit-user-modal" role="dialog" aria-modal="true">
     <div class="admin-modal-backdrop"></div>
     <div class="admin-modal-dialog">
-      <button class="admin-modal-close" onclick="window.adminDashboard.closeModal('admin-edit-user-modal')" aria-label="Close modal">✕</button>
+      <button class="admin-modal-close" onclick="window.adminCloseModal('admin-edit-user-modal')" aria-label="Close modal">✕</button>
       
       <div class="sanskrit-subtitle">संशोधन • Edit Seeker Record</div>
       <h3 class="font-cinzel" style="font-size: 1.5rem; color: #fff; margin-bottom: 1.25rem;">
@@ -565,8 +748,19 @@
           <textarea id="edit-user-intention" class="form-input" rows="2" style="resize: vertical;"></textarea>
         </div>
 
+        <!-- Admin-Assisted Passphrase Reset / Set New Password -->
+        <div class="form-group" style="background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.4); padding: 0.85rem 1rem; border-radius: 12px; margin-top: 1rem;">
+          <label class="form-label" for="edit-user-password" style="color: var(--gold-light); font-size: 0.84rem; display: flex; align-items: center; gap: 0.4rem;">
+            <span>🔑</span> <strong>Reset Passphrase / नया पासवर्ड बनाएं</strong>
+          </label>
+          <input type="text" id="edit-user-password" class="form-input" placeholder="पुराना पासवर्ड रखने हेतु खाली छोड़ें, या नया पासवर्ड दर्ज करें..." style="background: rgba(14, 5, 2, 0.95); font-family: monospace; font-size: 0.88rem; border-color: rgba(245, 158, 11, 0.35);">
+          <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 0.35rem; line-height: 1.4;">
+            अगर साधक अपना पासवर्ड भूल गया है तो एडमिन यहाँ नया पासवर्ड दर्ज करके 'Save Changes' दबा सकते हैं।
+          </div>
+        </div>
+
         <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="window.adminDashboard.closeModal('admin-edit-user-modal')">Cancel</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="window.adminCloseModal('admin-edit-user-modal')">Cancel</button>
           <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
         </div>
       </form>
@@ -577,7 +771,7 @@
   <div class="admin-modal" id="admin-add-user-modal" role="dialog" aria-modal="true">
     <div class="admin-modal-backdrop"></div>
     <div class="admin-modal-dialog">
-      <button class="admin-modal-close" onclick="window.adminDashboard.closeModal('admin-add-user-modal')" aria-label="Close modal">✕</button>
+      <button class="admin-modal-close" onclick="window.adminCloseAddSeekerModal()" aria-label="Close modal">✕</button>
       
       <div class="sanskrit-subtitle">दीक्षा • Direct Initiation</div>
       <h3 class="font-cinzel" style="font-size: 1.5rem; color: #fff; margin-bottom: 1.25rem;">
@@ -629,8 +823,46 @@
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="window.adminDashboard.closeModal('admin-add-user-modal')">Cancel</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="window.adminCloseAddSeekerModal()">Cancel</button>
           <button type="submit" class="btn btn-primary btn-sm">Initiate Seeker</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= Change Master Admin Passcode Modal ================= -->
+  <div class="admin-modal" id="admin-change-passcode-modal" role="dialog" aria-modal="true">
+    <div class="admin-modal-backdrop" onclick="window.adminCloseChangePasscodeModal()"></div>
+    <div class="admin-modal-dialog" style="max-width: 480px;">
+      <button class="admin-modal-close" onclick="window.adminCloseChangePasscodeModal()" aria-label="Close modal">✕</button>
+      
+      <div class="sanskrit-subtitle">सुरक्षा संशोधन • Passcode Management</div>
+      <h3 class="font-cinzel" style="font-size: 1.4rem; color: #fff; margin-bottom: 0.5rem;">
+        Change Master <span class="gold-gradient-text">Admin Passcode</span>
+      </h3>
+      <p style="color: var(--text-muted); font-size: 0.84rem; margin-bottom: 1.25rem; line-height: 1.5;">
+        Set a new secret password for accessing this Master Admin Sanctuary.
+      </p>
+
+      <form id="admin-change-passcode-form" onsubmit="window.adminHandleChangePasscode(event)">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" for="change-curr-passcode" style="font-size: 0.82rem;">Current Passcode <span class="req">*</span></label>
+          <input type="password" id="change-curr-passcode" class="form-input" placeholder="Current passcode (e.g. guhya2026)" required style="background: rgba(14, 5, 2, 0.95);">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" for="change-new-passcode" style="font-size: 0.82rem;">New Master Passcode <span class="req">*</span></label>
+          <input type="password" id="change-new-passcode" class="form-input" placeholder="Minimum 4 characters" required minlength="4" style="background: rgba(14, 5, 2, 0.95);">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+          <label class="form-label" for="change-confirm-passcode" style="font-size: 0.82rem;">Confirm New Passcode <span class="req">*</span></label>
+          <input type="password" id="change-confirm-passcode" class="form-input" placeholder="Re-type new passcode" required minlength="4" style="background: rgba(14, 5, 2, 0.95);">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="window.adminCloseChangePasscodeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">💾 Update Passcode</button>
         </div>
       </form>
     </div>
@@ -833,31 +1065,21 @@
     </div>
   </div>
 
-  <!-- Scripts -->
-  <script src="js/auth.js?v=5.2"></script>
-  <script src="js/main.js?v=5.2"></script>
-  <script src="js/discourses.js?v=5.2"></script>
-  <script src="js/quiz.js?v=5.2"></script>
-  <script src="js/admin.js?v=5.2"></script>
+  <!-- Core Application Scripts (Execute Instantly) -->
+  <script src="js/auth.js?v=6.0"></script>
+  <script src="js/main.js?v=6.0"></script>
+  <script src="js/discourses.js?v=6.0"></script>
+  <script src="js/quiz.js?v=6.0"></script>
+  <script src="js/admin.js?v=6.0"></script>
+
+  <!-- Optional Cloud Sync (Asynchronous / Non-blocking) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async></script>
+  <script src="js/supabase-config.js?v=6.0" defer></script>
 
   <!-- Inline Fail-Safe for Live Notice Controls -->
   <script>
-    window.loadAdminNoticeForm = function() {
-      var notice = null;
-      try {
-        var raw = localStorage.getItem('gg_live_class_notice');
-        if (raw) notice = JSON.parse(raw);
-      } catch (e) {}
-
-      if (!notice) {
-        notice = {
-          status: 'active',
-          title: "Today's Live Class is Cancelled / Postponed",
-          message: "Priya Bhakton, kripya dhyan dein: Aaj shaam 8:30 PM ki 'Harinama Chintamani' live class anivarya kaaranon se sthagit (cancelled) rahegi. Agli class kal nirdharit samay par hogi. Hare Krishna!",
-          resumesAt: 'Tomorrow at 8:30 PM – 9:00 PM IST'
-        };
-      }
-
+    window.applyAdminNoticeFormData = function(notice) {
+      if (!notice) return;
       var statusSel = document.getElementById('notice-status-select');
       var titleInp = document.getElementById('notice-title-input');
       var msgInp = document.getElementById('notice-message-textarea');
@@ -865,13 +1087,18 @@
       var pill = document.getElementById('admin-notice-current-status-pill');
       var label = document.getElementById('admin-notice-status-label');
 
-      if (statusSel) statusSel.value = notice.status || 'active';
-      if (titleInp) titleInp.value = notice.title || '';
-      if (msgInp) msgInp.value = notice.message || '';
-      if (resInp) resInp.value = notice.resumesAt || '';
+      if (statusSel) statusSel.value = notice.status || 'today_live';
+      if (titleInp) titleInp.value = notice.title || "🟢 आज शाम 8:30 बजे Live Class है!";
+      if (msgInp) msgInp.value = notice.message || "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live satsang class hogi. Sabhi bhakt kripya samay par judein. Hare Krishna!";
+      if (resInp) resInp.value = notice.resumesAt || 'Today at 8:30 PM – 9:00 PM IST (Zoom & YouTube Live)';
 
       if (label && pill) {
-        if (notice.status === 'cancelled') {
+        if (notice.status === 'today_live') {
+          label.textContent = '🟢 Today\'s Live Class Active';
+          pill.style.background = 'rgba(34, 197, 94, 0.25)';
+          pill.style.borderColor = 'rgba(34, 197, 94, 0.6)';
+          pill.style.color = '#86efac';
+        } else if (notice.status === 'cancelled') {
           label.textContent = '⚠️ Class Cancelled Today';
           pill.style.background = 'rgba(239, 68, 68, 0.2)';
           pill.style.borderColor = 'rgba(239, 68, 68, 0.5)';
@@ -892,13 +1119,58 @@
       window.updateNoticePreview();
     };
 
+    window.loadAdminNoticeForm = function() {
+      // 1. Check local storage
+      var notice = null;
+      try {
+        var raw = localStorage.getItem('gg_live_class_notice');
+        if (raw) {
+          notice = JSON.parse(raw);
+          // Discard stale typo "cencel"
+          if (notice && notice.title && notice.title.toLowerCase().includes('cencel')) {
+            notice = null;
+            localStorage.removeItem('gg_live_class_notice');
+          }
+        }
+      } catch (e) {}
+
+      // 2. Fetch fresh live class notice from server
+      fetch('data/class-notice.json?v=' + Date.now())
+        .then(function(r) { return r.json(); })
+        .then(function(liveNotice) {
+          if (liveNotice && liveNotice.status) {
+            try { localStorage.setItem('gg_live_class_notice', JSON.stringify(liveNotice)); } catch(e) {}
+            window.applyAdminNoticeFormData(liveNotice);
+          }
+        })
+        .catch(function() {
+          if (notice) window.applyAdminNoticeFormData(notice);
+        });
+
+      if (notice) {
+        window.applyAdminNoticeFormData(notice);
+      } else {
+        window.applyAdminNoticeFormData({
+          status: 'today_live',
+          title: "🟢 आज शाम 8:30 बजे Live Class है!",
+          message: "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live satsang class hogi. Sabhi bhakt kripya samay par judein. Hare Krishna!",
+          resumesAt: 'Today at 8:30 PM – 9:00 PM IST (Zoom & YouTube Live)'
+        });
+      }
+    };
+
     window.setNoticePreset = function(preset) {
       var statusSel = document.getElementById('notice-status-select');
       var titleInp = document.getElementById('notice-title-input');
       var msgInp = document.getElementById('notice-message-textarea');
       var resInp = document.getElementById('notice-resumes-input');
 
-      if (preset === 'cancelled') {
+      if (preset === 'today_live') {
+        if (statusSel) statusSel.value = 'today_live';
+        if (titleInp) titleInp.value = "🟢 Today's Live Class is On (आज क्लास है)";
+        if (msgInp) msgInp.value = "Priya Bhakton, aaj shaam 8:30 PM – 9:00 PM IST par 'Harinama Chintamani' live satsang class apne nirdharit samay par hogi. Sabhi bhakt samay par judein. Hare Krishna!";
+        if (resInp) resInp.value = "Today at 8:30 PM – 9:00 PM IST (Zoom & YouTube Live)";
+      } else if (preset === 'cancelled') {
         if (statusSel) statusSel.value = 'cancelled';
         if (titleInp) titleInp.value = "⚠️ Important Notice: Today's Live Class is Cancelled";
         if (msgInp) msgInp.value = "Priya Bhakton, kripya dhyan dein: Aaj shaam 8:30 PM ki 'Harinama Chintamani' live satsang class HG Vraj Kishor Das ji ke saath anivarya kaaranon se sthagit (cancelled) rahegi. Agli class kal apne nirdharit samay par hogi. Hare Krishna!";
@@ -932,7 +1204,13 @@
       var msg = msgInp ? msgInp.value : '';
       var res = resInp ? resInp.value : '';
 
-      if (status === 'active') {
+      if (status === 'today_live') {
+        preview.innerHTML = '<div style="border-left: 3px solid #22c55e; padding-left: 0.75rem; margin-top: 0.25rem;">' +
+          '<div style="font-weight: 700; color: #86efac;">🟢 ' + (title || 'Today\'s Live Class') + '</div>' +
+          '<div style="margin: 0.25rem 0; color: #e5e7eb;">' + (msg || '') + '</div>' +
+          '<div style="font-size: 0.8rem; color: #86efac;">📅 Timing: <strong>' + (res || 'Today at 8:30 PM IST') + '</strong></div>' +
+        '</div>';
+      } else if (status === 'active') {
         preview.innerHTML = '<span style="color: #86efac;">✅ Class is running normally. No cancellation alerts will be displayed to visitors.</span>';
       } else {
         preview.innerHTML = '<div style="border-left: 3px solid #f59e0b; padding-left: 0.75rem; margin-top: 0.25rem;">' +
@@ -991,29 +1269,91 @@
       }
     };
 
+    window.setNotifPreset = function(preset) {
+      var typeSel = document.getElementById('notif-type-select');
+      var linkInp = document.getElementById('notif-link-input');
+      var titleInp = document.getElementById('notif-title-input');
+      var msgInp = document.getElementById('notif-message-input');
+      var popupChk = document.getElementById('notif-show-popup');
+
+      if (preset === 'today_class') {
+        if (typeSel) typeSel.value = 'class';
+        if (linkInp) linkInp.value = 'index.html#harinama-chintamani';
+        if (titleInp) titleInp.value = "🟢 आज शाम 8:30 बजे Live Class है!";
+        if (msgInp) msgInp.value = "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live satsang class hogi. Sabhi bhakt kripya samay par judein. Hare Krishna!";
+        if (popupChk) popupChk.checked = true;
+      } else if (preset === 'new_video') {
+        if (typeSel) typeSel.value = 'video';
+        if (linkInp) linkInp.value = 'index.html#discourses';
+        if (titleInp) titleInp.value = "📹 नया प्रवचन वीडियो अपलोड किया गया है!";
+        if (msgInp) msgInp.value = "Guhya Gyan par naya video discourse uplabdh hai. Kripya darshan karein aur adhyatmik gyan prapt karein.";
+        if (popupChk) popupChk.checked = true;
+      } else if (preset === 'new_quiz') {
+        if (typeSel) typeSel.value = 'quiz';
+        if (linkInp) linkInp.value = 'quiz.html';
+        if (titleInp) titleInp.value = "🏆 नया वैदिक ज्ञान क्विज़ लाइव!";
+        if (msgInp) msgInp.value = "Aaj ka naya Vedic Wisdom Quiz live ho chuka hai. Apne gyan ki pariksha karein aur marks prapt karein!";
+        if (popupChk) popupChk.checked = true;
+      }
+    };
+
+    window.handleNotifTypeChange = function(type) {
+      var linkInp = document.getElementById('notif-link-input');
+      var titleInp = document.getElementById('notif-title-input');
+      if (type === 'class') {
+        if (linkInp) linkInp.value = 'index.html#harinama-chintamani';
+        if (titleInp && (!titleInp.value || titleInp.value.includes('Video') || titleInp.value.includes('Quiz'))) {
+          titleInp.value = '🟢 आज शाम 8:30 बजे Live Class है!';
+        }
+      } else if (type === 'video') {
+        if (linkInp) linkInp.value = 'index.html#discourses';
+        if (titleInp && (!titleInp.value || titleInp.value.includes('Class') || titleInp.value.includes('Quiz'))) {
+          titleInp.value = '📹 नया प्रवचन वीडियो अपलोड हुआ है';
+        }
+      } else if (type === 'quiz') {
+        if (linkInp) linkInp.value = 'quiz.html';
+        if (titleInp && (!titleInp.value || titleInp.value.includes('Class') || titleInp.value.includes('Video'))) {
+          titleInp.value = '🏆 नया वैदिक क्विज़ लाइव है';
+        }
+      } else {
+        if (linkInp) linkInp.value = 'index.html';
+      }
+    };
+
     window.saveNewNotification = async function(e) {
       if (e && e.preventDefault) e.preventDefault();
 
       var type = document.getElementById('notif-type-select').value;
       var title = document.getElementById('notif-title-input').value.trim();
-      var link = document.getElementById('notif-link-input').value.trim();
+      var link = (document.getElementById('notif-link-input').value || '').trim();
       var msg = document.getElementById('notif-message-input').value.trim();
+      var popupChk = document.getElementById('notif-show-popup');
+      var showPopup = popupChk ? popupChk.checked : true;
+
+      // Link is 100% OPTIONAL - If empty, default automatically!
+      if (!link) {
+        if (type === 'class') link = 'index.html#harinama-chintamani';
+        else if (type === 'video') link = 'index.html#discourses';
+        else if (type === 'quiz') link = 'quiz.html';
+        else link = 'index.html';
+      }
 
       var badgeMap = {
         video: 'NEW VIDEO',
         quiz: 'NEW QUIZ',
-        class: 'LIVE CLASS',
+        class: '🟢 आज लाइव क्लास है',
         general: 'ANNOUNCEMENT'
       };
 
       var newNotif = {
         id: 'notif-' + Date.now(),
         type: type,
-        badge: badgeMap[type] || 'NOTICE',
-        title: title,
+        badge: type === 'class' ? '🟢 आज लाइव क्लास है' : (badgeMap[type] || 'NOTICE'),
+        title: title || (type === 'class' ? '🟢 आज शाम 8:30 बजे Live Class है!' : 'New Update'),
         message: msg,
-        link: link || '#',
+        link: link,
         time: 'Just Now',
+        showPopup: showPopup,
         read: false
       };
 
@@ -1027,6 +1367,9 @@
 
       try {
         localStorage.setItem('gg_notifications', JSON.stringify(list));
+        if (showPopup) {
+          localStorage.setItem('gg_instant_popup_trigger', Date.now().toString());
+        }
       } catch(err) {}
 
       try {
@@ -1040,10 +1383,14 @@
       document.getElementById('notif-title-input').value = '';
       document.getElementById('notif-message-input').value = '';
 
+      var successMsg = showPopup 
+        ? '🔔 सूचना और स्क्रीन लाइव पॉपअप सफलतापूर्वक प्रसारित कर दिया गया है!' 
+        : '🔔 Notification published to bell icon!';
+
       if (typeof window.showToast === 'function') {
-        window.showToast('🔔 Notification published successfully! Website par Bell Icon par active ho gaya.', 'success');
+        window.showToast(successMsg, 'success');
       } else {
-        alert('Notification published successfully!');
+        alert(successMsg);
       }
     };
 
