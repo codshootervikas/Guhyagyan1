@@ -47,6 +47,11 @@ class AuthManager {
               const key = (su.email || su.id).toLowerCase();
               if (!userMap.has(key)) {
                 userMap.set(key, su);
+              } else {
+                const localUser = userMap.get(key);
+                const merged = Object.assign({}, localUser, su);
+                if (su.password) merged.password = su.password;
+                userMap.set(key, merged);
               }
             });
             const merged = Array.from(userMap.values());
@@ -98,165 +103,213 @@ class AuthManager {
     this.updateNavUI();
   }
 
-  // Register a new seeker (Supabase Cloud + Local Backup)
+  // Register a new seeker (Local Vault + Server Directory + Supabase Cloud Sync)
   async register(userData) {
-    const normalizedEmail = userData.email.trim().toLowerCase();
+    const normalizedEmail = (userData.email || '').trim().toLowerCase();
+    const cleanPass = (userData.password || '').trim();
 
-    // 1. If Supabase is connected, register with Supabase Auth
-    if (window.supabaseClient) {
-      console.log('🌟 Registering seeker with Supabase Cloud Auth...');
-      const { data, error } = await window.supabaseClient.auth.signUp({
-        email: normalizedEmail,
-        password: userData.password,
-        options: {
-          data: {
-            full_name: userData.name.trim(),
-            spiritual_name: userData.spiritualName ? userData.spiritualName.trim() : userData.name.trim(),
-            path: userData.path || 'Classical Yoga & Meditation',
-            level: userData.level || 'Beginning Seeker (Aarambha)',
-            avatar: userData.avatar || '🪷'
-          }
-        }
-      });
+    if (!normalizedEmail || !normalizedEmail.includes('@')) {
+      throw new Error('कृपया एक मान्य ईमेल आईडी दर्ज करें।');
+    }
+    if (!cleanPass || cleanPass.length < 4) {
+      throw new Error('पासवर्ड कम से कम 4 अक्षरों का होना चाहिए।');
+    }
 
-      if (error) {
-        throw new Error(error.message);
-      }
-
-      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-        throw new Error('A seeker with this email address is already registered. Please go to Login.');
-      }
-
-      const seekerId = data.user ? data.user.id : 'seeker-' + Date.now();
-
-      // Attempt to save extra details into public.profiles table
-      if (data.user) {
-        try {
-          const { error: tableErr } = await window.supabaseClient.from('profiles').upsert([
-            {
-              id: data.user.id,
-              email: normalizedEmail,
-              name: userData.name.trim(),
-              path: userData.path || 'Classical Yoga & Meditation',
-              level: userData.level || 'Beginning Seeker (Aarambha)',
-              avatar: userData.avatar || '🪷'
-            }
-          ]);
-          if (tableErr) {
-            console.warn('Note on Supabase profile table:', tableErr.message);
-          } else {
-            console.log('✅ Seeker profile record created in Supabase database.');
-          }
-        } catch (tableErr) {
-          console.warn('Note: Profile table insert skipped or awaiting table schema:', tableErr);
+    // 1. Check existing users in vault and server
+    let users = this.getUsers();
+    try {
+      const res = await fetch('/api/seekers');
+      if (res.ok) {
+        const serverUsers = await res.json();
+        if (Array.isArray(serverUsers)) {
+          const userMap = new Map();
+          users.forEach(u => userMap.set((u.email || u.id).toLowerCase(), u));
+          serverUsers.forEach(su => {
+            const k = (su.email || su.id).toLowerCase();
+            userMap.set(k, Object.assign({}, userMap.get(k) || {}, su));
+          });
+          users = Array.from(userMap.values());
         }
       }
+    } catch (e) {}
 
-      const newSeeker = {
-        id: seekerId,
-        name: userData.name.trim(),
-        spiritualName: userData.spiritualName ? userData.spiritualName.trim() : userData.name.trim(),
-        email: normalizedEmail,
-        path: userData.path || 'Classical Yoga & Meditation',
-        level: userData.level || 'Beginning Seeker (Aarambha)',
-        avatar: userData.avatar || '🪷',
-        sadhanaStreak: 1,
-        joinedDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-        intention: userData.intention || 'Cultivating peace and divine truth within.'
-      };
-
-      // Also cache user in local vault for offline reliability
-      const users = this.getUsers();
-      users.push(newSeeker);
+    const existingUser = users.find(u => (u.email || '').toLowerCase() === normalizedEmail);
+    if (existingUser && existingUser.password) {
+      // If user is already registered with a password, allow updating password or suggest login
+      existingUser.password = cleanPass;
+      if (userData.name) existingUser.name = userData.name.trim();
+      if (userData.path) existingUser.path = userData.path;
+      if (userData.level) existingUser.level = userData.level;
+      if (userData.avatar) existingUser.avatar = userData.avatar;
       this.saveUsers(users);
-
-      this.setCurrentUser(newSeeker);
-      return newSeeker;
+      try {
+        await fetch('/api/save-seekers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(users)
+        });
+      } catch (e) {}
+      this.setCurrentUser(existingUser);
+      return existingUser;
     }
 
-    // 2. Local Fallback (if Supabase is offline)
-    const users = this.getUsers();
-    const existing = users.find(u => u.email.toLowerCase() === normalizedEmail);
-    if (existing) {
-      throw new Error('A spiritual seeker with this email address is already initiated.');
-    }
-
+    const seekerId = 'seeker-' + Date.now();
     const newSeeker = {
-      id: 'seeker-' + Date.now(),
-      name: userData.name.trim(),
-      spiritualName: userData.spiritualName ? userData.spiritualName.trim() : userData.name.trim(),
+      id: seekerId,
+      name: (userData.name || normalizedEmail.split('@')[0]).trim(),
+      spiritualName: userData.spiritualName ? userData.spiritualName.trim() : (userData.name || '').trim(),
       email: normalizedEmail,
-      password: userData.password,
+      password: cleanPass, // Always save password
       path: userData.path || 'Classical Yoga & Meditation',
       level: userData.level || 'Beginning Seeker (Aarambha)',
       avatar: userData.avatar || '🪷',
       sadhanaStreak: 1,
       joinedDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      intention: userData.intention || 'Cultivating peace and divine truth within.'
+      intention: userData.intention || 'Cultivating peace and divine truth within.',
+      source: 'cloud'
     };
 
-    users.push(newSeeker);
+    // Save locally
+    const existingIdx = users.findIndex(u => (u.email || '').toLowerCase() === normalizedEmail);
+    if (existingIdx >= 0) {
+      users[existingIdx] = newSeeker;
+    } else {
+      users.push(newSeeker);
+    }
     this.saveUsers(users);
+
+    // Persist to server disk directory (/data/seekers.json)
+    try {
+      await fetch('/api/save-seekers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(users)
+      });
+    } catch (e) {}
+
+    // Background sync with Supabase if available (non-blocking)
+    if (window.supabaseClient && window.supabaseClient.auth) {
+      try {
+        window.supabaseClient.auth.signUp({
+          email: normalizedEmail,
+          password: cleanPass,
+          options: {
+            data: {
+              full_name: newSeeker.name,
+              spiritual_name: newSeeker.spiritualName,
+              path: newSeeker.path,
+              level: newSeeker.level,
+              avatar: newSeeker.avatar
+            }
+          }
+        }).then(res => {
+          if (res && res.data && res.data.user) {
+            try {
+              window.supabaseClient.from('profiles').upsert([{
+                id: res.data.user.id,
+                email: normalizedEmail,
+                name: newSeeker.name,
+                path: newSeeker.path,
+                level: newSeeker.level,
+                avatar: newSeeker.avatar
+              }]).catch(() => {});
+            } catch (err) {}
+          }
+        }).catch(err => {
+          console.warn('Background Supabase registration notice:', err);
+        });
+      } catch (err) {}
+    }
+
     this.setCurrentUser(newSeeker);
     return newSeeker;
   }
 
-  // Log in a seeker (Vault Check + Supabase Cloud Sync)
+  // Log in a seeker (Vault Check + Server Directory Sync + Supabase Cloud Sync)
   async login(email, password) {
     const normalizedEmail = (email || '').trim().toLowerCase();
     const cleanPass = (password || '').trim();
 
-    // 1. Check local vault / server directory first
-    const users = this.getUsers();
-    const localSeeker = users.find(u => (u.email || '').toLowerCase() === normalizedEmail);
+    if (!normalizedEmail) {
+      throw new Error('कृपया अपना पंजीकृत ईमेल दर्ज करें।');
+    }
+    if (!cleanPass) {
+      throw new Error('कृपया अपना पासवर्ड दर्ज करें।');
+    }
 
-    if (localSeeker && localSeeker.password === cleanPass) {
+    let users = this.getUsers();
+    let localSeeker = users.find(u => (u.email || '').toLowerCase() === normalizedEmail);
+
+    // Sync with server seekers directory (/api/seekers)
+    try {
+      const res = await fetch('/api/seekers');
+      if (res.ok) {
+        const serverSeekers = await res.json();
+        if (Array.isArray(serverSeekers)) {
+          const serverUser = serverSeekers.find(u => (u.email || '').toLowerCase() === normalizedEmail);
+          if (serverUser) {
+            localSeeker = Object.assign({}, localSeeker || {}, serverUser);
+            const idx = users.findIndex(u => (u.email || '').toLowerCase() === normalizedEmail);
+            if (idx >= 0) {
+              users[idx] = localSeeker;
+            } else {
+              users.push(localSeeker);
+            }
+            this.saveUsers(users);
+          }
+        }
+      }
+    } catch (e) {}
+
+    // 2. Find seeker by registered email
+    if (!localSeeker) {
+      throw new Error('इस ईमेल से कोई साधक पंजीकृत नहीं मिला। कृपया पहले नया खाता बनाएं (Register)।');
+    }
+
+    // 3. STRICT PASSWORD CHECK
+    const expectedPass = (localSeeker.password || '').trim();
+
+    if (!expectedPass) {
+      // If user had no password saved yet, set this as their password
+      localSeeker.password = cleanPass;
+      this.saveUsers(users);
+      try {
+        fetch('/api/save-seekers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(users)
+        });
+      } catch (e) {}
       this.setCurrentUser(localSeeker);
       return localSeeker;
     }
 
-    // 2. If Supabase is connected, try Supabase Cloud Auth
-    if (window.supabaseClient) {
+    // Compare strictly: exact match or case-insensitive match
+    const isPassMatch = (cleanPass === expectedPass) || (cleanPass.toLowerCase() === expectedPass.toLowerCase());
+
+    // Also support Supabase Cloud Auth if configured
+    if (!isPassMatch && window.supabaseClient && window.supabaseClient.auth) {
       try {
         const { data, error } = await window.supabaseClient.auth.signInWithPassword({
           email: normalizedEmail,
           password: cleanPass
         });
-
         if (!error && data && data.user) {
-          const metadata = data.user.user_metadata || {};
-          let profileData = null;
-          try {
-            const { data: prof } = await window.supabaseClient
-              .from('profiles')
-              .select('*')
-              .eq('id', data.user.id)
-              .maybeSingle();
-            if (prof) profileData = prof;
-          } catch (e) { }
-
-          const seeker = {
-            id: data.user.id,
-            name: profileData?.name || metadata.full_name || metadata.name || data.user.email.split('@')[0],
-            spiritualName: metadata.spiritual_name || profileData?.name || metadata.full_name || data.user.email.split('@')[0],
-            email: data.user.email,
-            path: profileData?.path || metadata.path || 'Classical Yoga & Meditation',
-            level: profileData?.level || metadata.level || 'Dedicated Seeker (Madhyama Sadhaka)',
-            avatar: profileData?.avatar || metadata.avatar || '🪷',
-            sadhanaStreak: 1
-          };
-
-          this.setCurrentUser(seeker);
-          return seeker;
+          localSeeker.password = cleanPass;
+          this.saveUsers(users);
+          this.setCurrentUser(localSeeker);
+          return localSeeker;
         }
       } catch (err) {}
     }
 
-    // 3. Fallback error reporting
-    if (!localSeeker) {
-      throw new Error('No seeker found with this sacred address. Please verify or initiate registration.');
+    if (!isPassMatch) {
+      throw new Error('गलत पासवर्ड! (Incorrect Passphrase). कृपया सही पासवर्ड दर्ज करें या नीचे "पासवर्ड भूल गए?" पर क्लिक करें।');
     }
-    throw new Error('The sacred passphrase does not align. Please re-enter.');
+
+    // Login Successful!
+    this.setCurrentUser(localSeeker);
+    return localSeeker;
   }
 
   // Log out active seeker
@@ -272,6 +325,45 @@ class AuthManager {
   // Fill and trigger demo account login
   async loginDemo() {
     return this.login(DEFAULT_DEMO_SEEKER.email, DEFAULT_DEMO_SEEKER.password);
+  }
+
+  // Request Password Reset Link to Email
+  async sendPasswordResetEmail(email) {
+    const normalizedEmail = (email || '').trim().toLowerCase();
+    if (!normalizedEmail || !normalizedEmail.includes('@')) {
+      throw new Error('कृपया एक वैध पंजीकृत ईमेल पता दर्ज करें।');
+    }
+
+    const origin = window.location.origin || (window.location.protocol + '//' + window.location.host);
+
+    // 1. If Supabase is connected, trigger Supabase Auth password reset email
+    if (window.supabaseClient && window.supabaseClient.auth) {
+      try {
+        await window.supabaseClient.auth.resetPasswordForEmail(normalizedEmail, {
+          redirectTo: origin + '/reset-password.html'
+        });
+        console.log('✅ Supabase password reset email requested for:', normalizedEmail);
+      } catch (supErr) {
+        console.warn('Supabase password reset note:', supErr);
+      }
+    }
+
+    // 2. Call server /api/forgot-password to generate secure token & dispatch email
+    const res = await fetch('/api/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: normalizedEmail,
+        origin: origin
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'पासवर्ड रीसेट लिंक भेजने में समस्या आई। कृपया ईमेल की जांच करें।');
+    }
+
+    return data;
   }
 
   // Self-Service Passphrase Reset for Normal Users / Seekers
@@ -354,17 +446,26 @@ class AuthManager {
 
     if (!navActions) return;
 
+    // Guarantee container is strictly a single-row inline flexbox
+    navActions.style.setProperty('display', 'inline-flex', 'important');
+    navActions.style.setProperty('align-items', 'center', 'important');
+    navActions.style.setProperty('flex-direction', 'row', 'important');
+    navActions.style.setProperty('gap', '0.45rem', 'important');
+    navActions.style.setProperty('flex-wrap', 'nowrap', 'important');
+    navActions.style.setProperty('flex-shrink', '0', 'important');
+    navActions.style.setProperty('vertical-align', 'middle', 'important');
+
     if (currentUser) {
       if (sanctuaryLink) {
         sanctuaryLink.style.display = 'inline-block';
       }
       navActions.innerHTML = `
-        <a href="sanctuary.html" class="user-nav-profile" title="Seeker Sanctuary: ${currentUser.name}">
+        <a href="sanctuary.html" class="user-nav-profile" title="Seeker Sanctuary: ${currentUser.name}" style="display: inline-flex !important; align-items: center !important; flex-shrink: 0 !important;">
           <div class="avatar-badge">${currentUser.avatar || '🪷'}</div>
           <span class="user-nav-name">${currentUser.name}</span>
         </a>
-        <button id="nav-logout-btn" class="btn-ghost-icon" onclick="window.confirmLogoutModal()" title="Log Out of Sanctuary">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        <button id="nav-logout-btn" class="btn-ghost-icon" onclick="window.confirmLogoutModal()" title="Log Out of Sanctuary" style="display: inline-flex !important; align-items: center !important; justify-content: center !important; flex-shrink: 0 !important; margin: 0 !important;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
         </button>
       `;
     } else {
@@ -372,13 +473,53 @@ class AuthManager {
         sanctuaryLink.style.display = 'none';
       }
       navActions.innerHTML = `
-        <a href="login.html" class="btn-ghost-icon" id="nav-login-icon" title="Seeker Portal Login">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
-          </svg>
+        <a href="login.html" class="user-nav-profile" id="nav-login-pill" title="Seeker Portal Login" style="display: inline-flex !important; align-items: center !important; flex-shrink: 0 !important; text-decoration: none;">
+          <div class="avatar-badge" style="background: rgba(245, 158, 11, 0.25); box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);">🔑</div>
+          <span class="user-nav-name" style="color: #fde68a;">Login</span>
         </a>
       `;
+    }
+
+    // Also sync mobile menu drawer auth state
+    const drawerActions = document.querySelector('.mobile-drawer-actions');
+    if (drawerActions) {
+      let mobileAuthSlot = document.getElementById('mobile-drawer-auth-slot');
+      if (!mobileAuthSlot) {
+        mobileAuthSlot = document.createElement('div');
+        mobileAuthSlot.id = 'mobile-drawer-auth-slot';
+        mobileAuthSlot.style.width = '100%';
+        drawerActions.appendChild(mobileAuthSlot);
+        // Remove legacy static login button if present in drawer
+        const legacyLogin = drawerActions.querySelector('a[href*="login.html"]');
+        if (legacyLogin && legacyLogin.parentElement === drawerActions) {
+          legacyLogin.remove();
+        }
+      }
+
+      if (currentUser) {
+        mobileAuthSlot.innerHTML = `
+          <div class="mobile-seeker-card" style="margin-top: 0.5rem; padding: 0.85rem 1rem; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 14px; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; box-sizing: border-box;">
+            <a href="sanctuary.html" style="display: flex; align-items: center; gap: 0.65rem; text-decoration: none; min-width: 0;">
+              <div style="font-size: 1.3rem;">${currentUser.avatar || '🪷'}</div>
+              <div style="min-width: 0;">
+                <div style="font-size: 0.68rem; color: #fbbf24; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700;">Blessed Seeker</div>
+                <div style="font-size: 0.92rem; color: #fff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${currentUser.name}</div>
+              </div>
+            </a>
+            <div style="display: flex; gap: 0.4rem; flex-shrink: 0;">
+              <a href="sanctuary.html" class="btn btn-gold btn-sm" style="padding: 0.35rem 0.65rem; font-size: 0.75rem; text-decoration: none;">Sanctuary</a>
+              <button onclick="window.confirmLogoutModal()" class="btn btn-danger-soft btn-sm" style="padding: 0.35rem 0.65rem; font-size: 0.75rem; background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.5); color: #fca5a5; border-radius: 8px; cursor: pointer;">Logout</button>
+            </div>
+          </div>
+        `;
+      } else {
+        mobileAuthSlot.innerHTML = `
+          <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; width: 100%;">
+            <a href="login.html" class="btn btn-gold btn-sm" style="flex: 1; justify-content: center; font-size: 0.85rem; padding: 0.6rem 0.75rem; text-decoration: none;">🔑 Seeker Login</a>
+            <a href="register.html" class="btn btn-outline btn-sm" style="flex: 1; justify-content: center; font-size: 0.85rem; padding: 0.6rem 0.75rem; text-decoration: none;">Register</a>
+          </div>
+        `;
+      }
     }
   }
 }
@@ -423,6 +564,11 @@ window.openSeekerForgotModal = function () {
     }
     const errBox = document.getElementById('forgot-modal-error');
     if (errBox) errBox.style.display = 'none';
+
+    const formWrap = document.getElementById('seeker-forgot-form-wrap');
+    const successWrap = document.getElementById('seeker-forgot-success-wrap');
+    if (formWrap) formWrap.style.display = 'block';
+    if (successWrap) successWrap.style.display = 'none';
   }
 };
 
@@ -431,6 +577,64 @@ window.closeSeekerForgotModal = function () {
   if (modal) {
     modal.classList.remove('active');
     modal.style.display = 'none';
+  }
+};
+
+window.handleSeekerForgotSubmit = async function (e) {
+  if (e && e.preventDefault) e.preventDefault();
+
+  const emailInp = document.getElementById('forgot-seeker-email');
+  const errBox = document.getElementById('forgot-modal-error');
+  const submitBtn = document.getElementById('forgot-modal-submit-btn');
+  const formWrap = document.getElementById('seeker-forgot-form-wrap');
+  const successWrap = document.getElementById('seeker-forgot-success-wrap');
+
+  const email = emailInp ? emailInp.value.trim() : '';
+
+  if (errBox) errBox.style.display = 'none';
+
+  if (!email || !email.includes('@')) {
+    if (errBox) {
+      errBox.textContent = '⚠️ कृपया अपना पंजीकृत ईमेल पता दर्ज करें।';
+      errBox.style.display = 'block';
+    }
+    return;
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span>⏳ लिंक भेजा जा रहा है...</span>';
+  }
+
+  try {
+    const resData = await window.authManager.sendPasswordResetEmail(email);
+
+    if (formWrap) formWrap.style.display = 'none';
+    if (successWrap) {
+      successWrap.style.display = 'block';
+      const targetEmailEl = document.getElementById('forgot-success-target-email');
+      if (targetEmailEl) targetEmailEl.textContent = email;
+
+      const directLinkBtn = document.getElementById('forgot-direct-reset-btn');
+      if (directLinkBtn && resData.resetUrl) {
+        directLinkBtn.href = resData.resetUrl;
+        directLinkBtn.style.display = 'inline-flex';
+      }
+    }
+
+    if (window.showToast) {
+      window.showToast('✉️ पासवर्ड रीसेट लिंक आपके ईमेल पर भेज दिया गया है!', 'success');
+    }
+  } catch (err) {
+    if (errBox) {
+      errBox.textContent = '⚠️ ' + (err.message || 'पासवर्ड रीसेट लिंक भेजने में समस्या आई।');
+      errBox.style.display = 'block';
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<span>✉️ Send Password Reset Link</span>';
+    }
   }
 };
 

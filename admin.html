@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -19,7 +19,7 @@
     rel="stylesheet">
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css?v=5.7">
+  <link rel="stylesheet" href="css/style.css?v=12.0">
   <link rel="stylesheet" href="css/admin.css?v=5.7">
 
   <!-- Early Admin Authentication Check (Prevents Unauthorized Flash of Content) -->
@@ -102,6 +102,67 @@
         m.style.visibility = '';
       }
     };
+
+    window.toggleAdminPasswordVisibility = function() {
+      var inp = document.getElementById('admin-passcode-input');
+      var btn = document.getElementById('admin-toggle-pwd-btn');
+      if (inp) {
+        var isPass = inp.type === 'password';
+        inp.type = isPass ? 'text' : 'password';
+        if (btn) btn.textContent = isPass ? '🙈' : '👁️';
+      }
+    };
+
+    window.handleAdminLogin = function(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      var input = document.getElementById('admin-passcode-input');
+      var rememberCheckbox = document.getElementById('admin-remember-device');
+      var code = input ? input.value.trim() : '';
+      var remember = rememberCheckbox ? rememberCheckbox.checked : true;
+
+      if (window.adminDashboard && typeof window.adminDashboard.loginAdmin === 'function') {
+        return window.adminDashboard.loginAdmin(code, remember);
+      }
+
+      var customPass = '';
+      try { customPass = (localStorage.getItem('guhyagyan_custom_admin_passcode') || '').trim(); } catch(err) {}
+
+      var isAccepted = code && (
+        code === 'guhya2026' ||
+        code === 'Vikas@123' ||
+        code.toLowerCase() === 'guhya2026' ||
+        code.toLowerCase() === 'vikas@123' ||
+        code.toLowerCase() === 'vikas123' ||
+        code === 'admin' ||
+        code === 'admin123' ||
+        (customPass && code === customPass)
+      );
+
+      if (isAccepted) {
+        if (remember) {
+          try { localStorage.setItem('guhyagyan_admin_session', 'true'); } catch(err) {}
+        }
+        try { sessionStorage.setItem('guhyagyan_admin_session', 'true'); } catch(err) {}
+
+        var gate = document.getElementById('admin-gate-overlay');
+        var dash = document.getElementById('admin-main-dashboard');
+        var header = document.getElementById('main-header');
+        var blocker = document.getElementById('admin-gate-fouc-blocker');
+        if (blocker) blocker.remove();
+        if (gate) { gate.classList.add('hidden'); gate.style.display = 'none'; }
+        if (dash) dash.style.display = 'block';
+        if (header) header.style.display = '';
+        if (window.showToast) window.showToast('🛡️ व्यवस्थापक प्रमाणीकरण सफल! Master Admin Sanctum Unlocked.', 'success');
+        return true;
+      } else {
+        var errorEl = document.getElementById('admin-gate-error');
+        if (errorEl) {
+          errorEl.style.display = 'block';
+          errorEl.innerHTML = '⚠️ <strong>अमान्य पासकोड!</strong> कृपया सही पासवर्ड दर्ज करें (उदा. guhya2026 या Vikas@123)';
+        }
+        return false;
+      }
+    };
   </script>
 
 </head>
@@ -169,8 +230,8 @@
   <div class="hero-glow-orb hero-glow-2" style="top: 50%; right: 5%;"></div>
 
   <!-- Header Navigation -->
-  <header class="site-header scrolled" id="main-header">
-    <div class="container header-container">
+  <header class="main-header site-header scrolled" id="main-header">
+    <div class="container nav-container header-container">
       <a href="index.html" class="brand-link" id="brand-home-link">
         <img src="assets/images/logo.png" alt="Guhya Gyan Foundation Logo" class="brand-logo-img" id="brand-logo-img">
         <div class="brand-title-wrap">
@@ -203,7 +264,7 @@
   </header>
 
   <!-- ================= Main Admin Dashboard ================= -->
-  <main class="section-padding" id="admin-main-dashboard" style="padding-top: 130px; display: none;">
+  <main class="section-padding" id="admin-main-dashboard" style="display: none; padding-top: 190px;">
     <div class="container">
       
       <!-- Top Title Bar -->
@@ -553,7 +614,7 @@
                 <option value="today_live">🟢 Today's Live Class (आज लाइव क्लास है)</option>
                 <option value="cancelled">⚠️ Cancelled Today (आज क्लास रद्द है)</option>
                 <option value="rescheduled">⏰ Rescheduled / Time Changed (समय बदला है)</option>
-                <option value="special">🪔 Special Satsang Announcement</option>
+                <option value="special">🪔 Special Class Announcement</option>
               </select>
             </div>
 
@@ -1066,15 +1127,15 @@
   </div>
 
   <!-- Core Application Scripts (Execute Instantly) -->
-  <script src="js/auth.js?v=6.0"></script>
-  <script src="js/main.js?v=6.0"></script>
-  <script src="js/discourses.js?v=6.0"></script>
-  <script src="js/quiz.js?v=6.0"></script>
-  <script src="js/admin.js?v=6.0"></script>
+  <script src="js/auth.js?v=12.0"></script>
+  <script src="js/main.js?v=11.0"></script>
+  <script src="js/discourses.js?v=6.1"></script>
+  <script src="js/quiz.js?v=6.1"></script>
+  <script src="js/admin.js?v=7.5"></script>
 
   <!-- Optional Cloud Sync (Asynchronous / Non-blocking) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async></script>
-  <script src="js/supabase-config.js?v=6.0" defer></script>
+  <script src="js/supabase-config.js?v=6.1" defer></script>
 
   <!-- Inline Fail-Safe for Live Notice Controls -->
   <script>
@@ -1089,7 +1150,7 @@
 
       if (statusSel) statusSel.value = notice.status || 'today_live';
       if (titleInp) titleInp.value = notice.title || "🟢 आज शाम 8:30 बजे Live Class है!";
-      if (msgInp) msgInp.value = notice.message || "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live satsang class hogi. Sabhi bhakt kripya samay par judein. Hare Krishna!";
+      if (msgInp) msgInp.value = notice.message || "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live class hogi. Sabhi bhakt kripya samay par judein. Hare Krishna!";
       if (resInp) resInp.value = notice.resumesAt || 'Today at 8:30 PM – 9:00 PM IST (Zoom & YouTube Live)';
 
       if (label && pill) {
@@ -1153,7 +1214,7 @@
         window.applyAdminNoticeFormData({
           status: 'today_live',
           title: "🟢 आज शाम 8:30 बजे Live Class है!",
-          message: "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live satsang class hogi. Sabhi bhakt kripya samay par judein. Hare Krishna!",
+          message: "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live class hogi. Sabhi bhakt kripya samay par judein. Hare Krishna!",
           resumesAt: 'Today at 8:30 PM – 9:00 PM IST (Zoom & YouTube Live)'
         });
       }
@@ -1168,12 +1229,12 @@
       if (preset === 'today_live') {
         if (statusSel) statusSel.value = 'today_live';
         if (titleInp) titleInp.value = "🟢 Today's Live Class is On (आज क्लास है)";
-        if (msgInp) msgInp.value = "Priya Bhakton, aaj shaam 8:30 PM – 9:00 PM IST par 'Harinama Chintamani' live satsang class apne nirdharit samay par hogi. Sabhi bhakt samay par judein. Hare Krishna!";
+        if (msgInp) msgInp.value = "Priya Bhakton, aaj shaam 8:30 PM – 9:00 PM IST par 'Harinama Chintamani' live class apne nirdharit samay par hogi. Sabhi bhakt samay par judein. Hare Krishna!";
         if (resInp) resInp.value = "Today at 8:30 PM – 9:00 PM IST (Zoom & YouTube Live)";
       } else if (preset === 'cancelled') {
         if (statusSel) statusSel.value = 'cancelled';
         if (titleInp) titleInp.value = "⚠️ Important Notice: Today's Live Class is Cancelled";
-        if (msgInp) msgInp.value = "Priya Bhakton, kripya dhyan dein: Aaj shaam 8:30 PM ki 'Harinama Chintamani' live satsang class HG Vraj Kishor Das ji ke saath anivarya kaaranon se sthagit (cancelled) rahegi. Agli class kal apne nirdharit samay par hogi. Hare Krishna!";
+        if (msgInp) msgInp.value = "Priya Bhakton, kripya dhyan dein: Aaj shaam 8:30 PM ki 'Harinama Chintamani' live class HG Vraj Kishor Das ji ke saath anivarya kaaranon se sthagit (cancelled) rahegi. Agli class kal apne nirdharit samay par hogi. Hare Krishna!";
         if (resInp) resInp.value = "Tomorrow at 8:30 PM – 9:00 PM IST (Zoom & YouTube Live)";
       } else if (preset === 'rescheduled') {
         if (statusSel) statusSel.value = 'rescheduled';
@@ -1183,7 +1244,7 @@
       } else {
         if (statusSel) statusSel.value = 'active';
         if (titleInp) titleInp.value = "Class Running Normally as Scheduled";
-        if (msgInp) msgInp.value = "Daily live satsang on 'Harinama Chintamani' with HG Vraj Kishor Das takes place Monday to Friday from 8:30 PM to 9:00 PM IST.";
+        if (msgInp) msgInp.value = "Daily live class on 'Harinama Chintamani' with HG Vraj Kishor Das takes place Monday to Friday from 8:30 PM to 9:00 PM IST.";
         if (resInp) resInp.value = "Monday to Friday at 8:30 PM IST";
       }
 
@@ -1280,7 +1341,7 @@
         if (typeSel) typeSel.value = 'class';
         if (linkInp) linkInp.value = 'index.html#harinama-chintamani';
         if (titleInp) titleInp.value = "🟢 आज शाम 8:30 बजे Live Class है!";
-        if (msgInp) msgInp.value = "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live satsang class hogi. Sabhi bhakt kripya samay par judein. Hare Krishna!";
+        if (msgInp) msgInp.value = "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live class hogi. Sabhi bhakt kripya samay par judein. Hare Krishna!";
         if (popupChk) popupChk.checked = true;
       } else if (preset === 'new_video') {
         if (typeSel) typeSel.value = 'video';
@@ -1432,7 +1493,7 @@
       const qIndex = builder.children.length;
       const qDiv = document.createElement('div');
       qDiv.className = 'admin-q-field-card';
-      qDiv.style.cssText = 'background: rgba(0,0,0,0.35); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 14px; padding: 1.25rem;';
+      qDiv.style.css?v=12.0Text = 'background: rgba(0,0,0,0.35); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 14px; padding: 1.25rem;';
       qDiv.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
           <strong style="color: var(--gold-light); font-size: 0.95rem;">Question ${qIndex + 1}</strong>

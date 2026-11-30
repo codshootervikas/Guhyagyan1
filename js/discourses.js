@@ -60,7 +60,7 @@
       hindi: 'दैनिक स्वाध्याय एवं प्रवचन',
       image: 'assets/images/cat-daily-reading.jpg',
       tag: 'ONLINE READING',
-      aliases: ['daily online reading', 'daily reading', 'दैनिक स्वाध्याय एवं प्रवचन', 'दैनिक स्वाध्याय', 'स्वाध्याय', 'सत्संग प्रश्नोत्तरी', 'satsang']
+      aliases: ['daily online reading', 'daily reading', 'दैनिक स्वाध्याय एवं प्रवचन', 'दैनिक स्वाध्याय', 'स्वाध्याय', 'सत्संग प्रश्नोत्तरी', 'class', 'live class']
     },
     {
       id: 'Upanishads & Vedanta',

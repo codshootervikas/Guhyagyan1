@@ -25,6 +25,8 @@ echo  DHYAN DEIN: Is black window ko band mat kijiyega.
 echo ==========================================================
 echo.
 
+start "" "http://127.0.0.1:3000/login.html"
+
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& '.\serve.ps1'"
 
 pause

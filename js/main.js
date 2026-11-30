@@ -203,11 +203,57 @@ function initPranayama() {
   });
 }
 
+// Global Dynamic Header Offset Adjuster (Guarantees no top content is ever clipped)
+window.updateFixedHeaderOffset = function() {
+  const header = document.querySelector('.main-header');
+  if (!header) return;
+  const hHeight = header.offsetHeight || 140;
+
+  // Sanctuary main
+  const sanctuaryMain = document.getElementById('sanctuary-main') || document.querySelector('.sanctuary-main');
+  if (sanctuaryMain) {
+    sanctuaryMain.style.setProperty('padding-top', Math.max(hHeight + 45, 215) + 'px', 'important');
+  }
+
+  // Admin main dashboard
+  const adminMain = document.getElementById('admin-main-dashboard');
+  if (adminMain) {
+    adminMain.style.setProperty('padding-top', Math.max(hHeight + 45, 190) + 'px', 'important');
+  }
+
+  // Auth pages (login, register, forgot-password, reset-password)
+  const authWrappers = document.querySelectorAll('.auth-page-wrapper');
+  authWrappers.forEach(w => {
+    w.style.setProperty('padding-top', Math.max(hHeight + 35, 180) + 'px', 'important');
+  });
+
+  // Generic top-level mains
+  const genericMains = document.querySelectorAll('main.section-padding:not(#admin-main-dashboard)');
+  genericMains.forEach(gm => {
+    if (gm.offsetTop < 150) {
+      gm.style.setProperty('padding-top', Math.max(hHeight + 35, 175) + 'px', 'important');
+    }
+  });
+};
+
+window.addEventListener('resize', () => {
+  if (typeof window.updateFixedHeaderOffset === 'function') {
+    window.updateFixedHeaderOffset();
+  }
+});
+window.addEventListener('load', () => {
+  if (typeof window.updateFixedHeaderOffset === 'function') {
+    window.updateFixedHeaderOffset();
+  }
+});
+
 // Header Scroll Effect & Mobile Nav
 function initNavigation() {
   const header = document.querySelector('.main-header');
   const mobileToggle = document.getElementById('mobile-menu-toggle');
   const navLinks = document.getElementById('nav-links');
+
+  window.updateFixedHeaderOffset();
 
   window.addEventListener('scroll', () => {
     if (window.scrollY > 40) {
@@ -247,7 +293,7 @@ function initNavigation() {
     navLinks.querySelectorAll('a:not(.dropdown-toggle)').forEach(link => {
       link.addEventListener('click', () => {
         document.querySelectorAll('.nav-item-dropdown.open').forEach(d => d.classList.remove('open'));
-        if (window.innerWidth <= 992) {
+        if (window.innerWidth <= 1060) {
           navLinks.classList.remove('open');
           mobileToggle.setAttribute('aria-expanded', 'false');
           mobileToggle.innerHTML = '☰';
@@ -608,7 +654,7 @@ window.copyFullMeetingInvite = function() {
   window.copyToClipboard(message, 'Complete class invitation copied to clipboard!');
 };
 
-// Share Satsang Handler
+// Share Class Details Handler
 window.shareClassDetails = function() {
   const shareData = {
     title: 'Harinama Chintamani Daily Class',
@@ -689,6 +735,11 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof window.loadNotifications === 'function') {
     window.loadNotifications();
   }
+  if (typeof window.updateFixedHeaderOffset === 'function') {
+    window.updateFixedHeaderOffset();
+    setTimeout(window.updateFixedHeaderOffset, 120);
+    setTimeout(window.updateFixedHeaderOffset, 500);
+  }
 });
 
 // ========================================================
@@ -747,8 +798,17 @@ window.loadLiveClassNotice = async function() {
         msg.innerHTML = `<strong>${notice.title || 'Notice'}:</strong> ${notice.message || ''}${timeNote}`;
       }
     }
-    if (normalHeaderBanner && !isDismissed) {
-      normalHeaderBanner.style.display = 'none';
+
+    // Header Announcement Banner handling: Never hide banner unexpectedly
+    if (topBanner && !isDismissed) {
+      if (normalHeaderBanner) normalHeaderBanner.style.display = 'none';
+    } else if (normalHeaderBanner) {
+      normalHeaderBanner.style.display = 'block';
+      const annText = normalHeaderBanner.querySelector('.announcement-text');
+      if (annText && notice && notice.title) {
+        const timeNote = notice.resumesAt ? ` • <em>Timing: ${notice.resumesAt}</em>` : '';
+        annText.innerHTML = `<strong>${notice.title}:</strong> ${notice.message || ''}${timeNote}`;
+      }
     }
 
     // Show Section Notice Box
@@ -763,7 +823,7 @@ window.loadLiveClassNotice = async function() {
       if (title && notice.title) title.textContent = notice.title;
       if (msg && notice.message) msg.textContent = notice.message;
       if (resump && notice.resumesAt) resump.textContent = notice.resumesAt;
-      if (tag) tag.textContent = isTodayLive ? "TODAY'S SPECIAL LIVE SATSANG" : (isCancelled ? 'IMPORTANT SATSANG NOTICE' : 'SCHEDULE UPDATE');
+      if (tag) tag.textContent = isTodayLive ? "TODAY'S SPECIAL LIVE CLASS" : (isCancelled ? 'IMPORTANT CLASS NOTICE' : 'SCHEDULE UPDATE');
       if (pill) {
         pill.innerHTML = isTodayLive
           ? '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-right:6px;box-shadow:0 0 10px #22c55e;"></span><span>Live Class Today</span>'
@@ -939,7 +999,7 @@ window.loadNotifications = async function() {
         type: 'class',
         badge: '🟢 आज लाइव क्लास है',
         title: "🟢 आज शाम 8:30 बजे Live Class है!",
-        message: "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live satsang class hogi. Class page par jaane ke liye click karein.",
+        message: "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live class hogi. Class page par jaane ke liye click karein.",
         link: "index.html#harinama-chintamani",
         time: "Just Now",
         showPopup: true,
@@ -949,8 +1009,8 @@ window.loadNotifications = async function() {
         id: 'notif-1',
         type: 'video',
         badge: 'NEW VIDEO',
-        title: "Harinama Chintamani Satsang Uploaded",
-        message: "HG Vraj Kishor Das ji ka naya live satsang video YouTube par uplabdh hai. Dekhne ke liye click karein.",
+        title: "Harinama Chintamani Class Uploaded",
+        message: "HG Vraj Kishor Das ji ka naya live class video YouTube par uplabdh hai. Dekhne ke liye click karein.",
         link: "index.html#discourses",
         time: "Just Now",
         read: true

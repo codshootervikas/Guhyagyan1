@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Seeker Sanctuary — GuhyaGyan</title>
   <meta name="description" content="Your private spiritual sanctuary on GuhyaGyan. Track daily sadhana, meditate with sacred frequencies, and manage your spiritual path.">
-  <link rel="stylesheet" href="css/style.css?v=4.2">
+  <link rel="stylesheet" href="css/style.css?v=12.0">
   <link rel="icon" type="image/png" href="assets/images/logo.png">
 </head>
 <body>
@@ -15,11 +15,11 @@
 
   <!-- Global Header Navigation with Integrated Top Live Announcement -->
   <header class="main-header" id="main-header">
-    <!-- Top Announcement Strip for Live Ongoing Satsang -->
+    <!-- Top Announcement Strip for Live Ongoing Class -->
     <div class="header-top-banner" id="header-top-banner">
       <div class="container announcement-inner">
         <div class="announcement-left">
-          <span class="announcement-live-tag"><span class="beacon-circle"></span> ONGOING DAILY SATSANG</span>
+          <span class="announcement-live-tag"><span class="beacon-circle"></span> ONGOING DAILY LIVE CLASS</span>
           <span class="announcement-text">
             <strong>Brajdhan Bhakti Centre:</strong> <em>'Harinama Chintamani'</em> by Śrīla Bhaktivinoda Ṭhākura • Mon–Fri 8:30 PM IST • Speaker: HG Vraj Kishor Das
           </span>
@@ -138,8 +138,8 @@
         <a href="contact.html" class="btn btn-pill-contact" id="nav-contact-btn">
           <span>CONTACT US</span>
         </a>
-        <div id="nav-auth-actions" class="nav-auth-slot">
-          <!-- Injected dynamically by auth.js -->
+        <div id="nav-auth-actions" class="nav-auth-slot" style="display: inline-flex; align-items: center; gap: 0.45rem;">
+          <!-- Injected dynamically by auth.js?v=12.0 -->
         </div>
       </div>
 
@@ -148,26 +148,30 @@
   </header>
 
   <!-- Sanctuary Portal Main -->
-  <main class="section-padding" style="padding-top: 130px;">
+  <main class="sanctuary-main" id="sanctuary-main">
     <div class="container">
       
-      <!-- Welcome Header -->
-      <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem; flex-wrap: wrap; gap: 1.5rem;">
+      <!-- Welcome Header with Generous Clearance -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.25rem; flex-wrap: wrap; gap: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid rgba(245, 158, 11, 0.2); margin-top: 0.85rem;">
         <div>
-          <div class="sanskrit-subtitle" style="justify-content: flex-start;">अन्तर्मुखी सदा सुखी • The Inner Sanctum</div>
-          <h1 class="font-cinzel" style="font-size: clamp(2rem, 3.5vw, 2.8rem); line-height: 1.2;">
+          <div class="sanskrit-subtitle" style="justify-content: flex-start; margin-bottom: 0.35rem;">अन्तर्मुखी सदा सुखी • The Inner Sanctum</div>
+          <h1 class="font-cinzel" style="font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.2; margin-bottom: 0.35rem; color: #fff;">
             Welcome to Your <span class="gold-gradient-text">Inner Sanctuary</span>
           </h1>
-          <p style="color: var(--text-secondary); font-size: 1.05rem;" id="sanctuary-greeting">
-            Peace be upon your conscious presence, seeker.
+          <p style="color: #cbd5e1; font-size: 1.05rem; margin: 0;" id="sanctuary-greeting">
+            Peace and stillness be upon you, devoted seeker.
           </p>
         </div>
 
-        <!-- Quick Log Out Button -->
-        <div>
-          <button class="btn btn-outline btn-danger" onclick="window.confirmLogoutModal()" id="sanctuary-logout-btn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-            <span>Log Out of Sanctum</span>
+        <!-- Quick Status Badge & Action -->
+        <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
+          <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.45); border-radius: 9999px; padding: 0.45rem 1rem; font-size: 0.84rem; color: #86efac; font-weight: 600;">
+            <span style="width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; box-shadow: 0 0 8px #22c55e;"></span>
+            <span>Sanctuary Active</span>
+          </div>
+          <button class="btn btn-outline btn-danger btn-sm" onclick="window.confirmLogoutModal()" id="sanctuary-logout-btn" style="border-radius: 9999px; padding: 0.5rem 1.15rem; font-weight: 600;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            <span>Log Out</span>
           </button>
         </div>
       </div>
@@ -178,36 +182,37 @@
         <!-- Left: Seeker Profile & Badges -->
         <aside class="seeker-profile-card">
           <div class="seeker-avatar-lg" id="profile-avatar">🪷</div>
-          <h2 class="font-cinzel seeker-name-lg" id="profile-name">Ananda Giri</h2>
-          <div style="font-family: var(--font-editorial); font-size: 1.05rem; color: var(--gold-primary); font-style: italic; margin-bottom: 0.5rem;" id="profile-spiritual-name">
-            Swami Anandamayi
+          <h2 class="font-cinzel seeker-name-lg" id="profile-name">Vikas</h2>
+          <div style="font-family: var(--font-editorial); font-size: 1.1rem; color: #fbbf24; font-style: italic; margin-bottom: 0.65rem;" id="profile-spiritual-name">
+            साधक • Dedicated Seeker
           </div>
-          <div class="seeker-path-tag" id="profile-path">Advaita Vedanta & Kundalini</div>
+          <div class="seeker-path-tag" id="profile-path">Classical Yoga & Meditation</div>
           
           <div class="streak-card">
             <div>
-              <div class="streak-num" id="profile-streak">14</div>
+              <div class="streak-num" id="profile-streak">1</div>
               <div class="streak-text">Days Continuous Sadhana</div>
             </div>
-            <div style="font-size: 2rem;">🔥</div>
+            <div style="font-size: 2.2rem; filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.6));">🔥</div>
           </div>
 
-          <div style="text-align: left; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 1.25rem; margin-bottom: 1.5rem;">
-            <div style="font-size: 0.75rem; color: var(--gold-light); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; margin-bottom: 0.5rem;">
-              Seeker Intention (Sankalpa)
+          <div style="text-align: left; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(245, 158, 11, 0.25); border-left: 3px solid #f59e0b; border-radius: 14px; padding: 1.25rem; margin-bottom: 1.5rem;">
+            <div style="font-size: 0.75rem; color: #fde68a; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.35rem;">
+              <span>🪷</span>
+              <span>Seeker Intention (Sankalpa)</span>
             </div>
-            <p style="font-size: 0.88rem; color: var(--text-secondary); font-style: italic; line-height: 1.5;" id="profile-intention">
-              "Seeking direct realization of Non-Duality (Brahman) and inner stillness through silent contemplation."
+            <p style="font-size: 0.92rem; color: #f1f5f9; font-style: italic; line-height: 1.55; margin: 0;" id="profile-intention">
+              "Cultivating peace and divine truth within."
             </p>
           </div>
 
-          <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.5rem;">
-            Initiated on: <span id="profile-date" style="color: var(--text-secondary);">Oct 20, 2026</span>
+          <div style="font-size: 0.82rem; color: #cbd5e1; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
+            <span>🗓️ Initiated on:</span>
+            <strong id="profile-date" style="color: #fde68a;">Recent Initiation</strong>
           </div>
 
-          <!-- Explicit Logout button in profile sidebar -->
-          <button class="btn btn-outline" style="width: 100%; border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;" onclick="window.confirmLogoutModal()" id="sidebar-logout-btn">
-            <span>Conclude Session (Log Out)</span>
+          <button class="btn btn-outline" style="width: 100%; border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; justify-content: center; font-weight: 600; padding: 0.65rem;" onclick="window.confirmLogoutModal()" id="sidebar-logout-btn">
+            <span>Conclude Sacred Session (Log Out)</span>
             <span>⏻</span>
           </button>
         </aside>
@@ -219,57 +224,57 @@
           <div class="sacred-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.75rem;">
               <div>
-                <h3 class="font-cinzel" style="font-size: 1.35rem; color: #fff;">Daily Sadhana Rituals (नित्य साधना)</h3>
-                <p style="font-size: 0.85rem; color: var(--text-muted);">Check off your spiritual practices for today</p>
+                <h3 class="font-cinzel" style="font-size: 1.35rem; color: #fff; margin-bottom: 0.25rem;">Daily Sadhana Rituals (नित्य साधना)</h3>
+                <p style="font-size: 0.88rem; color: #cbd5e1; margin: 0;">Check off your spiritual practices for today</p>
               </div>
-              <button class="btn btn-primary btn-sm" id="complete-all-sadhana-btn" onclick="toggleAllSadhana()">
+              <button class="btn btn-primary btn-sm" id="complete-all-sadhana-btn" onclick="toggleAllSadhana()" style="font-weight: 700; padding: 0.55rem 1.15rem;">
                 Mark All Practiced ✓
               </button>
             </div>
 
             <ul class="sadhana-checklist" id="sadhana-list">
               <li class="sadhana-item" data-id="item-1">
-                <div style="display: flex; align-items: center; gap: 1rem;">
-                  <span style="font-size: 1.5rem;">🧘</span>
+                <div style="display: flex; align-items: center; gap: 1.15rem;">
+                  <div class="sadhana-icon-box">🧘</div>
                   <div>
-                    <strong class="sadhana-title" style="color: #fff; font-size: 1rem;">Morning Brahma Muhurta Meditation</strong>
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">20 minutes silent witness consciousness</div>
+                    <strong class="sadhana-title" style="color: #ffffff; font-size: 1.05rem; display: block; margin-bottom: 0.2rem;">Morning Brahma Muhurta Meditation</strong>
+                    <div style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.4;">20 minutes silent witness consciousness</div>
                   </div>
                 </div>
-                <input type="checkbox" class="sadhana-check" style="width: 22px; height: 22px; accent-color: var(--gold-primary);" onchange="updateSadhanaItem(this)">
+                <input type="checkbox" class="sadhana-check" onchange="updateSadhanaItem(this)" title="Mark completed">
               </li>
 
               <li class="sadhana-item" data-id="item-2">
-                <div style="display: flex; align-items: center; gap: 1rem;">
-                  <span style="font-size: 1.5rem;">📿</span>
+                <div style="display: flex; align-items: center; gap: 1.15rem;">
+                  <div class="sadhana-icon-box">📿</div>
                   <div>
-                    <strong class="sadhana-title" style="color: #fff; font-size: 1rem;">108 Counts of Japa / Maha Mantra</strong>
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">Subtle internal repetition of sacred sound</div>
+                    <strong class="sadhana-title" style="color: #ffffff; font-size: 1.05rem; display: block; margin-bottom: 0.2rem;">108 Counts of Japa / Maha Mantra</strong>
+                    <div style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.4;">Subtle internal repetition of sacred sound</div>
                   </div>
                 </div>
-                <input type="checkbox" class="sadhana-check" style="width: 22px; height: 22px; accent-color: var(--gold-primary);" onchange="updateSadhanaItem(this)">
+                <input type="checkbox" class="sadhana-check" onchange="updateSadhanaItem(this)" title="Mark completed">
               </li>
 
               <li class="sadhana-item" data-id="item-3">
-                <div style="display: flex; align-items: center; gap: 1rem;">
-                  <span style="font-size: 1.5rem;">📜</span>
+                <div style="display: flex; align-items: center; gap: 1.15rem;">
+                  <div class="sadhana-icon-box">📜</div>
                   <div>
-                    <strong class="sadhana-title" style="color: #fff; font-size: 1rem;">Upanishad or Gita Contemplation</strong>
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">Reading & meditating on one sacred verse</div>
+                    <strong class="sadhana-title" style="color: #ffffff; font-size: 1.05rem; display: block; margin-bottom: 0.2rem;">Upanishad or Gita Contemplation</strong>
+                    <div style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.4;">Reading & meditating on one sacred verse</div>
                   </div>
                 </div>
-                <input type="checkbox" class="sadhana-check" style="width: 22px; height: 22px; accent-color: var(--gold-primary);" onchange="updateSadhanaItem(this)">
+                <input type="checkbox" class="sadhana-check" onchange="updateSadhanaItem(this)" title="Mark completed">
               </li>
 
               <li class="sadhana-item" data-id="item-4">
-                <div style="display: flex; align-items: center; gap: 1rem;">
-                  <span style="font-size: 1.5rem;">🌬️</span>
+                <div style="display: flex; align-items: center; gap: 1.15rem;">
+                  <div class="sadhana-icon-box">🌬️</div>
                   <div>
-                    <strong class="sadhana-title" style="color: #fff; font-size: 1rem;">Nadi Shodhana Pranayama</strong>
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">Alternate nostril psychic breathing balance</div>
+                    <strong class="sadhana-title" style="color: #ffffff; font-size: 1.05rem; display: block; margin-bottom: 0.2rem;">Nadi Shodhana Pranayama</strong>
+                    <div style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.4;">Alternate nostril psychic breathing balance</div>
                   </div>
                 </div>
-                <input type="checkbox" class="sadhana-check" style="width: 22px; height: 22px; accent-color: var(--gold-primary);" onchange="updateSadhanaItem(this)">
+                <input type="checkbox" class="sadhana-check" onchange="updateSadhanaItem(this)" title="Mark completed">
               </li>
             </ul>
           </div>
@@ -278,31 +283,31 @@
           <div class="sacred-card">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
               <div>
-                <h3 class="font-cinzel" style="font-size: 1.35rem; color: #fff;">Sacred Temple Singing Bowl Chime</h3>
-                <p style="font-size: 0.85rem; color: var(--text-muted);">Strike the bowl to center awareness before meditation</p>
+                <h3 class="font-cinzel" style="font-size: 1.35rem; color: #fff; margin-bottom: 0.25rem;">Sacred Temple Singing Bowl Chime</h3>
+                <p style="font-size: 0.88rem; color: #cbd5e1; margin: 0;">Strike the bowl to center awareness before meditation</p>
               </div>
-              <div style="font-size: 2rem; color: var(--gold-light);">🔔</div>
+              <div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: #f59e0b;">🔔</div>
             </div>
 
             <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
-              <button class="btn btn-primary" id="strike-bell-btn" onclick="strikeTibetanBell()">
+              <button class="btn btn-primary" id="strike-bell-btn" onclick="strikeTibetanBell()" style="font-weight: 700; padding: 0.75rem 1.4rem;">
                 <span>Strike Tibetan Singing Bowl</span>
                 <span>✨</span>
               </button>
-              <a href="index.html#interactive-sadhana" class="btn btn-outline">
-                <span>Open 432Hz Ambient Synthesizer</span>
+              <a href="index.html#interactive-sadhana" class="btn btn-outline" style="padding: 0.75rem 1.4rem; color: #fde68a;">
+                <span>Open 432Hz Ambient Synthesizer 🎵</span>
               </a>
             </div>
           </div>
 
           <!-- Vedic Quiz Achievements & Scorecard -->
           <div class="sacred-card" id="seeker-quiz-section">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.75rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
               <div>
-                <h3 class="font-cinzel" style="font-size: 1.35rem; color: #fff;">🏆 मेरी ज्ञान परीक्षा उपलब्धियां (My Vedic Quiz Scorecard)</h3>
-                <p style="font-size: 0.85rem; color: var(--text-muted);">Track all your completed scriptural tests and examination performance.</p>
+                <h3 class="font-cinzel" style="font-size: 1.35rem; color: #fff; margin-bottom: 0.25rem;">🏆 मेरी ज्ञान परीक्षा उपलब्धियां (My Vedic Quiz Scorecard)</h3>
+                <p style="font-size: 0.88rem; color: #cbd5e1; margin: 0;">Track all your completed scriptural tests and examination performance.</p>
               </div>
-              <a href="quiz.html" class="btn btn-outline btn-sm">
+              <a href="quiz.html" class="btn btn-outline btn-sm" style="color: #fde68a; border-color: rgba(245, 158, 11, 0.4);">
                 <span>➕ Take More Quizzes</span>
               </a>
             </div>
@@ -314,17 +319,17 @@
 
           <!-- Saved Contemplations & Scripture Notes -->
           <div class="sacred-card">
-            <h3 class="font-cinzel" style="font-size: 1.35rem; color: #fff; margin-bottom: 0.5rem;">Saved Contemplations Vault</h3>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">Verses that have echoed into your quiet heart</p>
+            <h3 class="font-cinzel" style="font-size: 1.35rem; color: #fff; margin-bottom: 0.35rem;">Saved Contemplations Vault</h3>
+            <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 1.5rem;">Verses that have echoed into your quiet heart</p>
 
-            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 1.5rem; margin-bottom: 1rem;">
-              <div style="font-family: var(--font-editorial); font-size: 1.25rem; color: var(--gold-light); font-style: italic; margin-bottom: 0.5rem;">
+            <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(245, 158, 11, 0.25); border-left: 3px solid #f59e0b; border-radius: 16px; padding: 1.5rem; margin-bottom: 1rem;">
+              <div style="font-family: var(--font-editorial); font-size: 1.35rem; color: #fde68a; font-style: italic; margin-bottom: 0.6rem; line-height: 1.4;">
                 “तत्त्वमसि श्वेताकेतो — That Thou Art, O Seeker.”
               </div>
-              <div style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+              <div style="font-size: 0.92rem; color: #f1f5f9; line-height: 1.6;">
                 The distinction between the seeker and the sought vanishes in the quietude of pure consciousness.
               </div>
-              <div style="font-size: 0.75rem; color: var(--gold-primary); margin-top: 0.5rem; text-transform: uppercase;">
+              <div style="font-size: 0.78rem; color: #fbbf24; margin-top: 0.75rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">
                 Chandogya Upanishad
               </div>
             </div>
@@ -357,10 +362,10 @@
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-config.js"></script>
-  <script src="js/auth.js?v=5.2"></script>
-  <script src="js/sound.js?v=5.2"></script>
-  <script src="js/quiz.js?v=5.2"></script>
-  <script src="js/main.js?v=5.2"></script>
+  <script src="js/auth.js?v=12.0"></script>
+  <script src="js/sound.js?v=11.0"></script>
+  <script src="js/quiz.js?v=11.0"></script>
+  <script src="js/main.js?v=11.0"></script>
   <script src="js/spiritual-3d.js?v=5.2"></script>
   <script>
     // Tibetan Singing Bowl Chime Synthesizer using Web Audio API
@@ -422,8 +427,25 @@
       window.showToast('All daily sadhanas consecrated for today! ✨', 'success');
     }
 
+    // Dynamic Header Offset Adjustment to prevent any top overlap
+    function adjustHeaderOffset() {
+      const header = document.getElementById('main-header');
+      const mainEl = document.getElementById('sanctuary-main');
+      if (header && mainEl) {
+        const headerHeight = header.offsetHeight || 150;
+        mainEl.style.setProperty('padding-top', Math.max(headerHeight + 45, 215) + 'px', 'important');
+      }
+    }
+
+    window.addEventListener('resize', adjustHeaderOffset);
+    window.addEventListener('load', adjustHeaderOffset);
+
     // Populate Seeker Profile on Load
     document.addEventListener('DOMContentLoaded', () => {
+      adjustHeaderOffset();
+      setTimeout(adjustHeaderOffset, 150);
+      setTimeout(adjustHeaderOffset, 600);
+
       let current = window.authManager.getCurrentUser();
 
       // If not logged in, prompt or load default guest/demo
@@ -434,16 +456,26 @@
       }
 
       if (current) {
-        document.getElementById('profile-name').textContent = current.name;
-        document.getElementById('profile-spiritual-name').textContent = current.spiritualName || current.name;
-        document.getElementById('profile-path').textContent = current.path;
+        const userName = current.name || 'Vikas';
+        document.getElementById('profile-name').textContent = userName;
+        
+        const spirNameEl = document.getElementById('profile-spiritual-name');
+        if (spirNameEl) {
+          if (current.spiritualName && current.spiritualName.toLowerCase() !== userName.toLowerCase()) {
+            spirNameEl.textContent = current.spiritualName;
+          } else {
+            spirNameEl.textContent = 'साधक • Dedicated Seeker';
+          }
+        }
+
+        document.getElementById('profile-path').textContent = current.path || 'Classical Yoga & Meditation';
         document.getElementById('profile-avatar').textContent = current.avatar || '🪷';
         document.getElementById('profile-streak').textContent = current.sadhanaStreak || 1;
         document.getElementById('profile-date').textContent = current.joinedDate || 'Recent Initiation';
         if (current.intention) {
           document.getElementById('profile-intention').textContent = `"${current.intention}"`;
         }
-        document.getElementById('sanctuary-greeting').textContent = `Peace and stillness be upon you, Seeker ${current.name}.`;
+        document.getElementById('sanctuary-greeting').textContent = `Peace and stillness be upon you, Seeker ${userName}.`;
       }
     });
   </script>

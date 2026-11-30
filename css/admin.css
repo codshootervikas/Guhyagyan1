@@ -81,6 +81,10 @@
 }
 
 /* Admin Dashboard Layout */
+#admin-main-dashboard {
+  padding-top: 120px;
+}
+
 .admin-header-actions {
   display: flex;
   align-items: center;
@@ -545,37 +549,282 @@
 }
 
 /* ==========================================================================
-   Admin Mobile Responsive Adaptations
+   Comprehensive Admin Mobile & Tablet Responsive Design System
    ========================================================================== */
-@media (max-width: 768px) {
-  .admin-table-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    width: 100%;
-    margin-bottom: 1.5rem;
+
+/* Tablet & Mobile Screens (max-width: 992px) */
+@media (max-width: 992px) {
+  #admin-main-dashboard {
+    padding-top: 85px !important;
   }
 
-  .admin-table {
-    min-width: 650px; /* Allow smooth horizontal scroll on phone without breaking columns */
+  .admin-2col-grid {
+    grid-template-columns: 1fr !important;
+    gap: 1.5rem !important;
   }
 
   .admin-stats-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 1rem;
+  }
+}
+
+/* Mobile Screens (max-width: 768px) */
+@media (max-width: 768px) {
+  #admin-main-dashboard {
+    padding-top: 75px !important;
+  }
+
+  #admin-main-dashboard .container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  /* Admin Header Title & Actions */
+  .admin-header-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.5rem !important;
+    width: 100% !important;
+    margin-top: 0.5rem;
+  }
+
+  .admin-header-actions .btn {
+    width: 100% !important;
+    padding: 0.55rem 0.65rem !important;
+    font-size: 0.78rem !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+
+  .admin-header-actions .btn:last-child {
+    grid-column: span 2;
+  }
+
+  /* 5-Card Metric Grid: 2-column app style layout */
+  .admin-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.65rem !important;
+    margin-bottom: 1.5rem !important;
+  }
+
+  .admin-stat-card {
+    padding: 1rem 0.95rem !important;
+    border-radius: 16px !important;
+  }
+
+  .admin-stat-card:last-child {
+    grid-column: span 2;
+  }
+
+  .admin-stat-value {
+    font-size: 1.75rem !important;
+    margin-bottom: 0.2rem !important;
+  }
+
+  .admin-stat-label {
+    font-size: 0.72rem !important;
+  }
+
+  .admin-stat-sub {
+    font-size: 0.72rem !important;
+  }
+
+  .admin-stat-icon {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 1.05rem !important;
+  }
+
+  /* Navigation Tab Bar */
+  .admin-module-nav-bar {
+    padding: 0.35rem !important;
+    gap: 0.35rem !important;
+    border-radius: 14px !important;
+    margin-bottom: 1.5rem !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .admin-nav-tab {
+    padding: 0.5rem 0.85rem !important;
+    font-size: 0.8rem !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Admin Panels */
+  .admin-panel {
+    padding: 1.25rem 0.9rem !important;
+    border-radius: 18px !important;
+    margin-bottom: 1.75rem !important;
+  }
+
+  .admin-panel-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.75rem !important;
+    margin-bottom: 1.25rem !important;
+  }
+
+  .admin-panel-header .btn {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  .admin-panel-title {
+    font-size: 1.15rem !important;
+  }
+
+  .admin-panel-desc {
+    font-size: 0.82rem !important;
+  }
+
+  /* Search & Filter Toolbar */
+  .admin-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.65rem !important;
+    margin-bottom: 1.25rem !important;
+  }
+
+  .admin-search-box {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .admin-search-box input {
+    font-size: 16px !important; /* Prevents auto-zoom in mobile safari */
+    padding: 0.7rem 0.9rem 0.7rem 2.5rem !important;
+  }
+
+  .admin-filters {
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 0.5rem !important;
+  }
+
+  .admin-select {
+    width: 100% !important;
+    font-size: 16px !important;
+    padding: 0.65rem 0.9rem !important;
+  }
+
+  /* Tables horizontal scrolling */
+  .admin-table-container,
+  .admin-table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    width: 100% !important;
+    border-radius: 14px !important;
+    margin-bottom: 1rem !important;
+    position: relative;
+  }
+
+  .admin-table {
+    min-width: 680px !important;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding: 0.75rem 0.65rem !important;
+    font-size: 0.82rem !important;
+  }
+
+  /* 2-Column Hub Forms */
+  #admin-broadcast-panel {
+    gap: 1.25rem !important;
+  }
+
+  /* Quick presets in Live Class Notice */
+  #admin-class-notice-panel div[style*="display: flex; flex-wrap: wrap; gap: 0.5rem;"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.45rem !important;
+  }
+
+  #admin-class-notice-panel div[style*="display: flex; flex-wrap: wrap; gap: 0.5rem;"] .btn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 0.4rem 0.35rem !important;
+    font-size: 0.72rem !important;
+    text-align: center !important;
+  }
+
+  /* Inputs in Admin forms */
+  .form-input,
+  .admin-input,
+  #admin-class-notice-form input,
+  #admin-class-notice-form textarea,
+  #admin-class-notice-form select,
+  #admin-notif-dispatcher-form input,
+  #admin-notif-dispatcher-form textarea,
+  #admin-notif-dispatcher-form select {
+    font-size: 16px !important; /* Prevents iOS auto-zoom */
+  }
+
+  /* Modals */
+  .admin-modal {
+    padding: 0.75rem !important;
   }
 
   .admin-modal-dialog {
-    width: calc(100% - 2rem);
-    margin: 1rem auto;
-    padding: 1.5rem 1.25rem;
+    width: 100% !important;
+    max-width: none !important;
+    margin: auto !important;
+    padding: 1.35rem 1rem !important;
+    max-height: 94vh !important;
+    border-radius: 18px !important;
   }
 
-  .admin-header-actions {
-    width: 100%;
-    justify-content: flex-start;
+  /* Collapse 2-column fields inside modals to 1 column on phone */
+  .admin-modal-dialog div[style*="grid-template-columns: 1fr 1fr"],
+  .admin-modal-dialog div[style*="grid-template-columns: repeat(2"] {
+    grid-template-columns: 1fr !important;
+    gap: 0.75rem !important;
+  }
+
+  /* Admin Gate Lock Screen */
+  .admin-gate-overlay {
+    padding: 1rem !important;
   }
 
   .admin-gate-card {
-    padding: 2rem 1.25rem;
+    width: 100% !important;
+    padding: 1.85rem 1.15rem !important;
+    border-radius: 20px !important;
+  }
+
+  .admin-lock-icon {
+    width: 56px !important;
+    height: 56px !important;
+    font-size: 1.6rem !important;
+    margin-bottom: 1rem !important;
+  }
+
+  #admin-passcode-input {
+    font-size: 1.15rem !important;
+    padding: 0.85rem 1rem !important;
+    letter-spacing: 0.15em !important;
+  }
+}
+
+/* Extra Small Phones (max-width: 480px) */
+@media (max-width: 480px) {
+  .admin-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.5rem !important;
+  }
+
+  .admin-stat-card {
+    padding: 0.85rem 0.75rem !important;
+  }
+
+  .admin-stat-value {
+    font-size: 1.5rem !important;
+  }
+
+  .admin-header-actions .btn {
+    font-size: 0.74rem !important;
+    padding: 0.45rem 0.5rem !important;
   }
 }

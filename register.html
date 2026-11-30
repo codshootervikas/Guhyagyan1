@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Seeker Initiation Registration — GuhyaGyan</title>
   <meta name="description" content="Register as a sacred seeker on GuhyaGyan. Begin your spiritual journey into esoteric wisdom, sadhana tracking, and meditation sanctuary.">
-  <link rel="stylesheet" href="css/style.css?v=4.2">
+  <link rel="stylesheet" href="css/style.css?v=12.0">
   <link rel="icon" type="image/png" href="assets/images/logo.png">
 </head>
 <body>
@@ -15,11 +15,11 @@
 
   <!-- Global Header Navigation with Integrated Top Live Announcement -->
   <header class="main-header" id="main-header">
-    <!-- Top Announcement Strip for Live Ongoing Satsang -->
+    <!-- Top Announcement Strip for Live Ongoing Class -->
     <div class="header-top-banner" id="header-top-banner">
       <div class="container announcement-inner">
         <div class="announcement-left">
-          <span class="announcement-live-tag"><span class="beacon-circle"></span> ONGOING DAILY SATSANG</span>
+          <span class="announcement-live-tag"><span class="beacon-circle"></span> ONGOING DAILY LIVE CLASS</span>
           <span class="announcement-text">
             <strong>Brajdhan Bhakti Centre:</strong> <em>'Harinama Chintamani'</em> by Śrīla Bhaktivinoda Ṭhākura • Mon–Fri 8:30 PM IST • Speaker: HG Vraj Kishor Das
           </span>
@@ -140,7 +140,7 @@
         <a href="contact.html" class="btn btn-pill-contact" id="nav-contact-btn">
           <span>CONTACT US</span>
         </a>
-        <div id="nav-auth-actions" class="nav-auth-slot">
+        <div id="nav-auth-actions" class="nav-auth-slot" style="display: inline-flex; align-items: center; gap: 0.45rem;">
           <a href="login.html" class="btn-ghost-icon" id="nav-login-icon" title="Seeker Portal Login">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -261,7 +261,7 @@
         </div>
 
         <!-- Seeker Vow Agreement -->
-        <div class="form-group" style="margin-top: 0.5rem; margin-bottom: 2rem;">
+        <div class="form-group" style="margin-top: 0.5rem; margin-bottom: 1.5rem;">
           <label class="checkbox-wrap">
             <input type="checkbox" id="reg-vow" required>
             <span class="checkbox-label">
@@ -270,8 +270,11 @@
           </label>
         </div>
 
+        <!-- Inline Error Banner -->
+        <div id="register-error-box" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.5); border-radius: 12px; padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-size: 0.88rem; color: #fca5a5; line-height: 1.45;"></div>
+
         <!-- Submit Button -->
-        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;" id="submit-register-btn">
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; justify-content: center;" id="submit-register-btn">
           <span>Complete Seeker Initiation</span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </button>
@@ -304,9 +307,9 @@
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-config.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/supabase-config.js?v=7.2"></script>
+  <script src="js/auth.js?v=12.0"></script>
+  <script src="js/main.js?v=11.0"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       // Avatar Picker Interaction
@@ -384,30 +387,41 @@
         const confirmPass = document.getElementById('reg-confirm-password').value;
         const vowChecked = document.getElementById('reg-vow').checked;
 
+        const errBox = document.getElementById('register-error-box');
+        if (errBox) errBox.style.display = 'none';
+
         if (!name || !email || !password) {
-          window.showToast('Kindly fill all required sacred fields.', 'error');
+          const msg = 'कृपया सभी आवश्यक फ़ील्ड (नाम, ईमेल, पासवर्ड) भरें।';
+          if (errBox) { errBox.textContent = '⚠️ ' + msg; errBox.style.display = 'block'; }
+          window.showToast(msg, 'error');
           return;
         }
 
-        if (password.length < 6) {
-          window.showToast('Your sacred passphrase must contain at least 6 characters.', 'error');
+        if (password.length < 4) {
+          const msg = 'पासवर्ड कम से कम 4 अक्षरों का होना चाहिए।';
+          if (errBox) { errBox.textContent = '⚠️ ' + msg; errBox.style.display = 'block'; }
+          window.showToast(msg, 'error');
           return;
         }
 
         if (password !== confirmPass) {
-          window.showToast('The sacred passphrases do not match. Harmonize both entries.', 'error');
+          const msg = 'दोनों पासवर्ड मेल नहीं खा रहे हैं। कृपया दोबारा जांचें।';
+          if (errBox) { errBox.textContent = '⚠️ ' + msg; errBox.style.display = 'block'; }
+          window.showToast(msg, 'error');
           return;
         }
 
         if (!vowChecked) {
-          window.showToast('Please accept the sacred vow of sincere contemplation to proceed.', 'error');
+          const msg = 'कृपया आगे बढ़ने के लिए संकल्प (Sacred Vow) स्वीकार करें।';
+          if (errBox) { errBox.textContent = '⚠️ ' + msg; errBox.style.display = 'block'; }
+          window.showToast(msg, 'error');
           return;
         }
 
         // Show loading state
         const originalBtnContent = submitBtn.innerHTML;
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span>Initiating in Supabase...</span> <span style="display:inline-block; animation: spin 1s linear infinite;">⏳</span>';
+        submitBtn.innerHTML = '<span>दीक्षा आरंभ हो रही है...</span> <span style="display:inline-block; animation: spin 1s linear infinite;">⏳</span>';
 
         try {
           const newSeeker = await window.authManager.register({
@@ -425,7 +439,9 @@
             window.location.href = 'sanctuary.html';
           }, 1200);
         } catch (err) {
-          window.showToast(err.message || 'An error occurred during initiation.', 'error');
+          const errMsg = err.message || 'पंजीकरण में त्रुटि हुई। कृपया पुनः प्रयास करें।';
+          if (errBox) { errBox.textContent = '⚠️ ' + errMsg; errBox.style.display = 'block'; }
+          window.showToast(errMsg, 'error');
           submitBtn.disabled = false;
           submitBtn.innerHTML = originalBtnContent;
         }
