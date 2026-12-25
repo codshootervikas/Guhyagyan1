@@ -1,1 +1,14 @@
-﻿{"updatedAt":"2026-11-02T08:15:15Z","adminPasscode":"guhya2026","resetBy":"1-Click Desktop Batch Script"}
+﻿{
+    "updatedAt":  "2026-11-30T10:40:36Z",
+    "authorizedAdmins":  [
+                             {
+                                 "name":  "Vikas",
+                                 "grantedAt":  "2026-11-30T10:40:36Z",
+                                 "email":  "vs0371223@gmail.com",
+                                 "role":  "Super Admin (Owner)",
+                                 "status":  "Active",
+                                 "grantedBy":  "Primary Owner"
+                             }
+                         ],
+    "adminPasscode":  "Vikas@123"
+}

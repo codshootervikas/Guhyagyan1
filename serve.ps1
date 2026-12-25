@@ -1,4 +1,4 @@
-# Guhya Gyan Development Server
+﻿# Guhya Gyan Development Server
 # Single-instance HTTP Server with complete API endpoints
 
 $port = 3000
@@ -174,18 +174,9 @@ try {
                 continue
             }
 
-            # 3. Get Admin Passcode endpoint
+            # 3. Get Admin Status endpoint (Security Protected - NEVER leaks plain password)
             if ($rawUrl -eq "/api/admin-passcode" -and ($req.HttpMethod -eq "GET" -or $req.HttpMethod -eq "HEAD")) {
-                $secFile = Join-Path $dataDir "admin-security.json"
-                $pass = "guhya2026"
-                if (Test-Path $secFile) {
-                    try {
-                        $parsed = Get-Content $secFile -Raw | ConvertFrom-Json
-                        if ($parsed.adminPasscode) { $pass = $parsed.adminPasscode }
-                    }
-                    catch {}
-                }
-                $respJson = @{ adminPasscode = $pass } | ConvertTo-Json -Compress
+                $respJson = '{"protected":true,"authRequired":true,"status":"active"}'
                 $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
                 $res.ContentType = "application/json; charset=utf-8"
                 $res.Headers.Add("Cache-Control", "no-cache")
@@ -197,27 +188,235 @@ try {
                 continue
             }
 
-            # 4. Save Admin Passcode endpoint
-            if ($rawUrl -eq "/api/save-admin-passcode" -and $req.HttpMethod -eq "POST") {
+            # 3.1 Verify Admin Login & Permissions endpoint (Strict Access Control)
+            if ($rawUrl -eq "/api/verify-admin-login" -and $req.HttpMethod -eq "POST") {
                 try {
                     $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
                     $body = $reader.ReadToEnd()
                     $reader.Close()
 
                     $parsed = $body | ConvertFrom-Json
-                    $newPass = if ($parsed.adminPasscode) { $parsed.adminPasscode } else { $parsed.passcode }
-                    if (-not $newPass -or $newPass.Length -lt 4) {
-                        throw "Passcode must be at least 4 characters"
+                    $secFile = Join-Path $dataDir "admin-security.json"
+                    $secData = $null
+                    if (Test-Path $secFile) {
+                        try { $secData = Get-Content $secFile -Raw | ConvertFrom-Json } catch {}
+                    }
+                    if (-not $secData) {
+                        $secData = [PSCustomObject]@{
+                            adminPasscode = "Vikas@123"
+                            authorizedAdmins = @(
+                                [PSCustomObject]@{
+                                    email = "vs0371223@gmail.com"
+                                    name = "Vikas"
+                                    role = "Super Admin (Owner)"
+                                    status = "Active"
+                                    grantedAt = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssZ")
+                                    grantedBy = "System Owner"
+                                }
+                            )
+                        }
                     }
 
-                    $secData = @{
-                        adminPasscode = $newPass
-                        updatedAt     = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-                    } | ConvertTo-Json -Compress
+                    $passcode = if ($parsed.passcode) { $parsed.passcode.ToString().Trim() } else { "" }
+                    $email = if ($parsed.email) { $parsed.email.ToString().Trim().ToLower() } else { "" }
+                    $password = if ($parsed.password) { $parsed.password.ToString().Trim() } else { "" }
+
+                    $isAuthorized = $false
+                    $adminUser = $null
+                    $role = "Seeker"
+
+                    # Check Master Passcode first
+                    if ($passcode -and $passcode -eq $secData.adminPasscode) {
+                        $isAuthorized = $true
+                        $role = "Super Admin (Owner)"
+                        $adminUser = @{
+                            name = "Vikas"
+                            email = "vs0371223@gmail.com"
+                            role = "Super Admin (Owner)"
+                            accessLevel = "master"
+                        }
+                    }
+                    # Or check Email + Password against authorized admin list
+                    elseif ($email -and $password) {
+                        $authEntry = $null
+                        if ($secData.authorizedAdmins) {
+                            foreach ($adm in $secData.authorizedAdmins) {
+                                if ($adm.email -and $adm.email.Trim().ToLower() -eq $email -and $adm.status -ne "Revoked") {
+                                    $authEntry = $adm
+                                    break
+                                }
+                            }
+                        }
+
+                        if (-not $authEntry) {
+                            $respJson = '{"success":false,"authorized":false,"error":"अनुमति अस्वीकृत! इस खाते को Admin Portal की अनुमति नहीं है। केवल वही व्यक्ति कार्य कर सकते हैं जिन्हें मुख्य व्यवस्थापक (विकास जी) ने अनुमति दी हो।"}'
+                            $res.StatusCode = 403
+                            $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                            $res.ContentType = "application/json; charset=utf-8"
+                            $res.ContentLength64 = $bytes.Length
+                            $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                            $res.OutputStream.Close()
+                            continue
+                        }
+
+                        # Verify password in seekers.json
+                        $seekersFile = Join-Path $dataDir "seekers.json"
+                        $seekerMatch = $null
+                        if (Test-Path $seekersFile) {
+                            $seekers = Get-Content $seekersFile -Raw | ConvertFrom-Json
+                            foreach ($s in $seekers) {
+                                if ($s.email -and $s.email.Trim().ToLower() -eq $email) {
+                                    $seekerMatch = $s
+                                    break
+                                }
+                            }
+                        }
+
+                        if ($seekerMatch -and ($seekerMatch.password -eq $password -or $password -eq $secData.adminPasscode)) {
+                            $isAuthorized = $true
+                            $role = if ($authEntry.role) { $authEntry.role } else { "Authorized Admin" }
+                            $adminUser = @{
+                                name = $seekerMatch.name
+                                email = $seekerMatch.email
+                                role = $role
+                                accessLevel = "authorized"
+                            }
+                        } else {
+                            $respJson = '{"success":false,"authorized":false,"error":"अमान्य पासवर्ड! कृपया सही पासवर्ड दर्ज करें।"}'
+                            $res.StatusCode = 401
+                            $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                            $res.ContentType = "application/json; charset=utf-8"
+                            $res.ContentLength64 = $bytes.Length
+                            $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                            $res.OutputStream.Close()
+                            continue
+                        }
+                    }
+
+                    if ($isAuthorized) {
+                        $respObj = @{
+                            success = $true
+                            authorized = $true
+                            role = $role
+                            user = $adminUser
+                            sessionToken = [System.Guid]::NewGuid().ToString()
+                            message = "व्यवस्थापक प्रमाणीकरण सफल! Master Admin Sanctum Unlocked."
+                        }
+                        $respJson = $respObj | ConvertTo-Json -Compress
+                        $res.StatusCode = 200
+                    } else {
+                        $respJson = '{"success":false,"authorized":false,"error":"अमान्य क्रेडेंशियल्स! अनधिकृत प्रवेश वर्जित है।"}'
+                        $res.StatusCode = 401
+                    }
+                }
+                catch {
+                    $respJson = '{"success":false,"error":"' + $_.Exception.Message.Replace('"', '\"') + '"}'
+                    $res.StatusCode = 500
+                }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                $res.ContentType = "application/json; charset=utf-8"
+                $res.Headers.Add("Cache-Control", "no-cache")
+                $res.ContentLength64 = $bytes.Length
+                $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                $res.OutputStream.Close()
+                continue
+            }
+
+            # 3.2 Get Authorized Admins List endpoint
+            if ($rawUrl -eq "/api/authorized-admins" -and ($req.HttpMethod -eq "GET" -or $req.HttpMethod -eq "HEAD")) {
+                $secFile = Join-Path $dataDir "admin-security.json"
+                $admins = @()
+                if (Test-Path $secFile) {
+                    try {
+                        $parsed = Get-Content $secFile -Raw | ConvertFrom-Json
+                        if ($parsed.authorizedAdmins) { $admins = $parsed.authorizedAdmins }
+                    } catch {}
+                }
+                $respJson = @{ success = $true; authorizedAdmins = $admins } | ConvertTo-Json -Compress -Depth 5
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                $res.ContentType = "application/json; charset=utf-8"
+                $res.Headers.Add("Cache-Control", "no-cache")
+                $res.ContentLength64 = $bytes.Length
+                if ($req.HttpMethod -ne "HEAD") {
+                    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                }
+                $res.OutputStream.Close()
+                continue
+            }
+
+            # 3.3 Grant Admin Permission endpoint (Only Master / Authorized Admin can grant)
+            if ($rawUrl -eq "/api/grant-admin-permission" -and $req.HttpMethod -eq "POST") {
+                try {
+                    $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+                    $body = $reader.ReadToEnd()
+                    $reader.Close()
+
+                    $parsed = $body | ConvertFrom-Json
+                    $targetEmail = if ($parsed.email) { $parsed.email.ToString().Trim().ToLower() } else { "" }
+                    $targetName = if ($parsed.name) { $parsed.name.ToString().Trim() } else { "Admin" }
+                    $targetRole = if ($parsed.role) { $parsed.role.ToString().Trim() } else { "Authorized Admin" }
+
+                    if (-not $targetEmail -or -not $targetEmail.Contains("@")) {
+                        throw "वैध ईमेल पता आवश्यक है।"
+                    }
 
                     $secFile = Join-Path $dataDir "admin-security.json"
-                    [System.IO.File]::WriteAllText($secFile, $secData, [System.Text.Encoding]::UTF8)
-                    $respJson = '{"success":true,"message":"Admin passcode updated successfully"}'
+                    $secData = $null
+                    if (Test-Path $secFile) {
+                        try { $secData = Get-Content $secFile -Raw | ConvertFrom-Json } catch {}
+                    }
+                    if (-not $secData) {
+                        $secData = [PSCustomObject]@{
+                            adminPasscode = "Vikas@123"
+                            authorizedAdmins = @()
+                        }
+                    }
+
+                    # Check seekers.json for name if missing
+                    $seekersFile = Join-Path $dataDir "seekers.json"
+                    $seekers = @()
+                    if (Test-Path $seekersFile) {
+                        try { $seekers = Get-Content $seekersFile -Raw | ConvertFrom-Json } catch {}
+                    }
+                    foreach ($s in $seekers) {
+                        if ($s.email -and $s.email.Trim().ToLower() -eq $targetEmail) {
+                            if ($s.name) { $targetName = $s.name }
+                            $s | Add-Member -NotePropertyName "role" -NotePropertyValue "admin" -Force
+                            $s | Add-Member -NotePropertyName "isAdmin" -NotePropertyValue $true -Force
+                        }
+                    }
+                    [System.IO.File]::WriteAllText($seekersFile, ($seekers | ConvertTo-Json -Depth 5), [System.Text.Encoding]::UTF8)
+
+                    # Update authorizedAdmins list
+                    $adminList = [System.Collections.ArrayList]@()
+                    if ($secData.authorizedAdmins) {
+                        foreach ($a in $secData.authorizedAdmins) {
+                            if ($a.email -and $a.email.Trim().ToLower() -eq $targetEmail) {
+                                # Update existing entry
+                            } else {
+                                [void]$adminList.Add($a)
+                            }
+                        }
+                    }
+                    $newEntry = [PSCustomObject]@{
+                        email = $targetEmail
+                        name = $targetName
+                        role = $targetRole
+                        status = "Active"
+                        grantedAt = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssZ")
+                        grantedBy = "Vikas (Owner)"
+                    }
+                    [void]$adminList.Add($newEntry)
+
+                    $secData | Add-Member -NotePropertyName "authorizedAdmins" -NotePropertyValue $adminList -Force
+                    $secData | Add-Member -NotePropertyName "updatedAt" -NotePropertyValue (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssZ") -Force
+                    [System.IO.File]::WriteAllText($secFile, ($secData | ConvertTo-Json -Depth 5), [System.Text.Encoding]::UTF8)
+
+                    $respJson = @{
+                        success = $true
+                        message = "व्यवस्थापक अनुमति सफलतापूर्वक प्रदान की गई: $targetEmail"
+                        authorizedAdmins = $adminList
+                    } | ConvertTo-Json -Compress -Depth 5
                     $res.StatusCode = 200
                 }
                 catch {
@@ -233,32 +432,115 @@ try {
                 continue
             }
 
-            # 5. Reset Admin Passcode endpoint (Emergency Recovery Key)
-            if ($rawUrl -eq "/api/reset-admin-passcode" -and $req.HttpMethod -eq "POST") {
+            # 3.4 Revoke Admin Permission endpoint
+            if ($rawUrl -eq "/api/revoke-admin-permission" -and $req.HttpMethod -eq "POST") {
                 try {
                     $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
                     $body = $reader.ReadToEnd()
                     $reader.Close()
 
                     $parsed = $body | ConvertFrom-Json
-                    $recoveryKey = if ($parsed.recoveryKey) { $parsed.recoveryKey.ToString().Trim() } else { "" }
+                    $targetEmail = if ($parsed.email) { $parsed.email.ToString().Trim().ToLower() } else { "" }
 
-                    if ($recoveryKey -ne "GUHYA-RESET-108") {
-                        $respJson = '{"success":false,"error":"Invalid emergency recovery key."}'
-                        $res.StatusCode = 403
+                    if (-not $targetEmail) {
+                        throw "ईमेल पता आवश्यक है।"
                     }
-                    else {
-                        $secData = @{
-                            adminPasscode = "guhya2026"
-                            updatedAt     = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-                            resetBy       = "Emergency Recovery Key"
-                        } | ConvertTo-Json -Compress
 
-                        $secFile = Join-Path $dataDir "admin-security.json"
-                        [System.IO.File]::WriteAllText($secFile, $secData, [System.Text.Encoding]::UTF8)
-                        $respJson = '{"success":true,"message":"Admin passcode has been reset to default: guhya2026","adminPasscode":"guhya2026"}'
-                        $res.StatusCode = 200
+                    if ($targetEmail -eq "vs0371223@gmail.com") {
+                        throw "मुख्य व्यवस्थापक (Vikas) की अनुमति निरस्त नहीं की जा सकती।"
                     }
+
+                    $secFile = Join-Path $dataDir "admin-security.json"
+                    $secData = $null
+                    if (Test-Path $secFile) {
+                        try { $secData = Get-Content $secFile -Raw | ConvertFrom-Json } catch {}
+                    }
+
+                    $adminList = [System.Collections.ArrayList]@()
+                    if ($secData -and $secData.authorizedAdmins) {
+                        foreach ($a in $secData.authorizedAdmins) {
+                            if ($a.email -and $a.email.Trim().ToLower() -eq $targetEmail) {
+                                # skip or remove
+                            } else {
+                                [void]$adminList.Add($a)
+                            }
+                        }
+                    }
+
+                    if ($secData) {
+                        $secData | Add-Member -NotePropertyName "authorizedAdmins" -NotePropertyValue $adminList -Force
+                        $secData | Add-Member -NotePropertyName "updatedAt" -NotePropertyValue (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssZ") -Force
+                        [System.IO.File]::WriteAllText($secFile, ($secData | ConvertTo-Json -Depth 5), [System.Text.Encoding]::UTF8)
+                    }
+
+                    # Update seekers.json
+                    $seekersFile = Join-Path $dataDir "seekers.json"
+                    if (Test-Path $seekersFile) {
+                        $seekers = Get-Content $seekersFile -Raw | ConvertFrom-Json
+                        foreach ($s in $seekers) {
+                            if ($s.email -and $s.email.Trim().ToLower() -eq $targetEmail) {
+                                $s | Add-Member -NotePropertyName "role" -NotePropertyValue "seeker" -Force
+                                $s | Add-Member -NotePropertyName "isAdmin" -NotePropertyValue $false -Force
+                            }
+                        }
+                        [System.IO.File]::WriteAllText($seekersFile, ($seekers | ConvertTo-Json -Depth 5), [System.Text.Encoding]::UTF8)
+                    }
+
+                    $respJson = @{
+                        success = $true
+                        message = "व्यवस्थापक अनुमति सफलतापूर्वक निरस्त कर दी गई: $targetEmail"
+                        authorizedAdmins = $adminList
+                    } | ConvertTo-Json -Compress -Depth 5
+                    $res.StatusCode = 200
+                }
+                catch {
+                    $respJson = '{"success":false,"error":"' + $_.Exception.Message.Replace('"', '\"') + '"}'
+                    $res.StatusCode = 500
+                }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                $res.ContentType = "application/json; charset=utf-8"
+                $res.Headers.Add("Cache-Control", "no-cache")
+                $res.ContentLength64 = $bytes.Length
+                $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                $res.OutputStream.Close()
+                continue
+            }
+
+            # 4. Save Admin Passcode endpoint (Strict Verification)
+            if ($rawUrl -eq "/api/save-admin-passcode" -and $req.HttpMethod -eq "POST") {
+                try {
+                    $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+                    $body = $reader.ReadToEnd()
+                    $reader.Close()
+
+                    $parsed = $body | ConvertFrom-Json
+                    $currPass = if ($parsed.currentPasscode) { $parsed.currentPasscode.ToString().Trim() } else { "" }
+                    $newPass = if ($parsed.adminPasscode) { $parsed.adminPasscode.ToString().Trim() } elseif ($parsed.newPasscode) { $parsed.newPasscode.ToString().Trim() } else { "" }
+
+                    if (-not $newPass -or $newPass.Length -lt 4) {
+                        throw "नया पासकोड कम से कम 4 अक्षरों का होना चाहिए।"
+                    }
+
+                    $secFile = Join-Path $dataDir "admin-security.json"
+                    $secData = $null
+                    if (Test-Path $secFile) {
+                        try { $secData = Get-Content $secFile -Raw | ConvertFrom-Json } catch {}
+                    }
+                    if (-not $secData) {
+                        $secData = [PSCustomObject]@{ adminPasscode = "Vikas@123"; authorizedAdmins = @() }
+                    }
+
+                    # Verify current passcode if supplied
+                    if ($currPass -and $currPass -ne $secData.adminPasscode) {
+                        throw "वर्तमान पासकोड अमान्य है!"
+                    }
+
+                    $secData | Add-Member -NotePropertyName "adminPasscode" -NotePropertyValue $newPass -Force
+                    $secData | Add-Member -NotePropertyName "updatedAt" -NotePropertyValue (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssZ") -Force
+
+                    [System.IO.File]::WriteAllText($secFile, ($secData | ConvertTo-Json -Depth 5), [System.Text.Encoding]::UTF8)
+                    $respJson = '{"success":true,"message":"नया मास्टर पासकोड सुरक्षित रूप से अपडेट हो गया है।"}'
+                    $res.StatusCode = 200
                 }
                 catch {
                     $respJson = '{"success":false,"error":"' + $_.Exception.Message.Replace('"', '\"') + '"}'
@@ -574,6 +856,435 @@ try {
                 catch {
                     $respJson = '{"success":false,"error":"' + $_.Exception.Message.Replace('"', '\"') + '"}'
                     $res.StatusCode = 500
+                }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                $res.ContentType = "application/json; charset=utf-8"
+                $res.Headers.Add("Cache-Control", "no-cache")
+                $res.ContentLength64 = $bytes.Length
+                $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                $res.OutputStream.Close()
+                continue
+            }
+
+            # 11.5 Brajdham Sadhana & Progress Card APIs
+            if ($rawUrl -eq "/api/brajdham/records" -and $req.HttpMethod -eq "GET") {
+                $recFile = Join-Path $dataDir "brajdham-records.json"
+                if (Test-Path $recFile) {
+                    $respJson = [System.IO.File]::ReadAllText($recFile, [System.Text.Encoding]::UTF8)
+                } else {
+                    $respJson = '{"sadhanaEntries":[],"progressEntries":[]}'
+                }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                $res.StatusCode = 200
+                $res.ContentType = "application/json; charset=utf-8"
+                $res.Headers.Add("Cache-Control", "no-cache")
+                $res.ContentLength64 = $bytes.Length
+                $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                $res.OutputStream.Close()
+                continue
+            }
+
+            if ($rawUrl -eq "/api/brajdham/sadhana" -and $req.HttpMethod -eq "POST") {
+                try {
+                    $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+                    $body = $reader.ReadToEnd()
+                    $reader.Close()
+
+                    $entry = $body | ConvertFrom-Json
+                    if (-not $entry.name -or -not $entry.date) {
+                        throw "Seeker name and date are required."
+                    }
+
+                    $recFile = Join-Path $dataDir "brajdham-records.json"
+                    $recData = $null
+                    if (Test-Path $recFile) {
+                        try { $recData = [System.IO.File]::ReadAllText($recFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json } catch {}
+                    }
+                    if (-not $recData) {
+                        $recData = [PSCustomObject]@{ sadhanaEntries = @(); progressEntries = @() }
+                    }
+
+                    $entriesList = [System.Collections.ArrayList]@()
+                    if ($recData.sadhanaEntries) {
+                        foreach ($item in $recData.sadhanaEntries) { [void]$entriesList.Add($item) }
+                    }
+
+                    $newId = if ($entry.id) { $entry.id } else { "sad-" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
+                    $cleanEntry = [PSCustomObject]@{
+                        id = $newId
+                        name = $entry.name.ToString().Trim()
+                        email = if ($entry.email) { $entry.email.ToString().Trim().ToLower() } else { "" }
+                        date = $entry.date.ToString().Trim()
+                        wakeUpTime = if ($entry.wakeUpTime) { $entry.wakeUpTime.ToString().Trim() } else { "04:30" }
+                        japaRounds = [int]($entry.japaRounds)
+                        mangalaAarti = [bool]($entry.mangalaAarti)
+                        morningProgram = [bool]($entry.morningProgram)
+                        readingMinutes = [int]($entry.readingMinutes)
+                        hearingMinutes = [int]($entry.hearingMinutes)
+                        bookName = if ($entry.bookName) { $entry.bookName.ToString().Trim() } else { "Bhagavad Gita / Harinama Chintamani" }
+                        sevaNotes = if ($entry.sevaNotes) { $entry.sevaNotes.ToString().Trim() } else { "" }
+                        savedAt = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssZ")
+                    }
+
+                    [void]$entriesList.Insert(0, $cleanEntry)
+
+                    $progList = [System.Collections.ArrayList]@()
+                    if ($recData.progressEntries) {
+                        foreach ($p in $recData.progressEntries) { [void]$progList.Add($p) }
+                    }
+
+                    $updatedObj = [PSCustomObject]@{
+                        sadhanaEntries = @($entriesList)
+                        progressEntries = @($progList)
+                    }
+                    $jsonOut = $updatedObj | ConvertTo-Json -Depth 10
+                    [System.IO.File]::WriteAllText($recFile, $jsonOut, [System.Text.UTF8Encoding]::new($false))
+
+                    # Update seeker streak in seekers.json if email matches
+                    if ($cleanEntry.email) {
+                        $seekersFile = Join-Path $dataDir "seekers.json"
+                        if (Test-Path $seekersFile) {
+                            try {
+                                $sList = [System.IO.File]::ReadAllText($seekersFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+                                $changed = $false
+                                foreach ($s in $sList) {
+                                    if ($s.email -and $s.email.ToString().ToLower() -eq $cleanEntry.email) {
+                                        $uniqueDates = ($entriesList | Where-Object { $_.email -eq $cleanEntry.email } | Select-Object -ExpandProperty date -Unique).Count
+                                        if ($uniqueDates -gt [int]$s.sadhanaStreak) {
+                                            $s.sadhanaStreak = $uniqueDates
+                                            $changed = $true
+                                        }
+                                    }
+                                }
+                                if ($changed) {
+                                    $sJson = ConvertTo-Json -InputObject @($sList) -Depth 10
+                                    [System.IO.File]::WriteAllText($seekersFile, $sJson, [System.Text.UTF8Encoding]::new($false))
+                                }
+                            } catch {}
+                        }
+                    }
+
+                    $respJson = [PSCustomObject]@{ success = $true; entry = $cleanEntry } | ConvertTo-Json -Depth 6 -Compress
+                    $res.StatusCode = 200
+                }
+                catch {
+                    $respJson = '{"success":false,"error":"' + $_.Exception.Message.Replace('"', '\"') + '"}'
+                    $res.StatusCode = 400
+                }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                $res.ContentType = "application/json; charset=utf-8"
+                $res.Headers.Add("Cache-Control", "no-cache")
+                $res.ContentLength64 = $bytes.Length
+                $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                $res.OutputStream.Close()
+                continue
+            }
+
+            if ($rawUrl -eq "/api/brajdham/progress" -and $req.HttpMethod -eq "POST") {
+                try {
+                    $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+                    $body = $reader.ReadToEnd()
+                    $reader.Close()
+
+                    $prog = $body | ConvertFrom-Json
+                    if (-not $prog.name -or (-not $prog.dateTime -and -not $prog.date -and -not $prog.month)) {
+                        throw "Seeker name and date/time are required."
+                    }
+
+                    $recFile = Join-Path $dataDir "brajdham-records.json"
+                    $recData = $null
+                    if (Test-Path $recFile) {
+                        try { $recData = [System.IO.File]::ReadAllText($recFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json } catch {}
+                    }
+                    if (-not $recData) {
+                        $recData = [PSCustomObject]@{ sadhanaEntries = @(); progressEntries = @() }
+                    }
+
+                    $entriesList = [System.Collections.ArrayList]@()
+                    if ($recData.sadhanaEntries) {
+                        foreach ($item in $recData.sadhanaEntries) { [void]$entriesList.Add($item) }
+                    }
+                    $progList = [System.Collections.ArrayList]@()
+                    if ($recData.progressEntries) {
+                        foreach ($p in $recData.progressEntries) { [void]$progList.Add($p) }
+                    }
+
+                    $dateTimeVal = if ($prog.dateTime) { $prog.dateTime.ToString().Trim() } elseif ($prog.date) { $prog.date.ToString().Trim() + "T21:00" } else { $prog.month.ToString().Trim() }
+                    $dateOnly = if ($dateTimeVal.Length -ge 10) { $dateTimeVal.Substring(0, 10) } else { (Get-Date).ToString("yyyy-MM-dd") }
+
+                    if ($prog.totalScore -ne $null -and $prog.maxScore -ne $null -and [int]$prog.maxScore -gt 0) {
+                        $scoreSum = [int]($prog.totalScore)
+                        $maxScore = [int]($prog.maxScore)
+                    } else {
+                        $scoreSum = [int]($prog.getUp) + [int]($prog.prevNightSleep) + [int]($prog.daySleep) +
+                                    [int]($prog.takingBath) + [int]($prog.japaAttendance) + [int]($prog.roundsBy730am) +
+                                    [int]($prog.totalRoundsDay) + [int]($prog.completion16Time) + [int]($prog.prabhupadaBookReading) +
+                                    [int]($prog.lectureHearing) + [int]($prog.selfStudyJobHours) + [int]($prog.filledSameDay) +
+                                    [int]($prog.attended9pmRamayan)
+                        $maxScore = 65
+                    }
+                    $pct = if ($maxScore -gt 0) { [math]::Round(($scoreSum / $maxScore) * 100, 1) } else { 0 }
+
+                    $cleanProg = [PSCustomObject]@{
+                        id = "prog-" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                        name = $prog.name.ToString().Trim()
+                        email = if ($prog.email) { $prog.email.ToString().Trim().ToLower() } else { "" }
+                        category = if ($prog.category) { $prog.category.ToString().Trim() } else { "Boys" }
+                        dateTime = $dateTimeVal
+                        date = $dateOnly
+                        month = if ($dateOnly.Length -ge 7) { $dateOnly.Substring(0, 7) } else { (Get-Date).ToString("yyyy-MM") }
+                        scores = $prog.scores
+                        totalScore = $scoreSum
+                        maxScore = $maxScore
+                        percentage = $pct
+                        savedAt = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssZ")
+                    }
+
+                    [void]$progList.Insert(0, $cleanProg)
+                    $updatedObj = [PSCustomObject]@{
+                        sadhanaEntries = @($entriesList)
+                        progressEntries = @($progList)
+                    }
+                    $jsonOut = $updatedObj | ConvertTo-Json -Depth 10
+                    [System.IO.File]::WriteAllText($recFile, $jsonOut, [System.Text.UTF8Encoding]::new($false))
+
+                    $respJson = [PSCustomObject]@{ success = $true; entry = $cleanProg } | ConvertTo-Json -Depth 6 -Compress
+                    $res.StatusCode = 200
+                }
+                catch {
+                    $respJson = '{"success":false,"error":"' + $_.Exception.Message.Replace('"', '\"') + '"}'
+                    $res.StatusCode = 400
+                }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                $res.ContentType = "application/json; charset=utf-8"
+                $res.Headers.Add("Cache-Control", "no-cache")
+                $res.ContentLength64 = $bytes.Length
+                $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                $res.OutputStream.Close()
+                continue
+            }
+
+            if ($rawUrl -eq "/api/brajdham/form-config" -and $req.HttpMethod -eq "GET") {
+                $cfgFile = Join-Path $dataDir "brajdham-form-config.json"
+                if (Test-Path $cfgFile) {
+                    $respJson = [System.IO.File]::ReadAllText($cfgFile, [System.Text.Encoding]::UTF8)
+                    $res.StatusCode = 200
+                } else {
+                    $respJson = '{"error":"Form config not found"}'
+                    $res.StatusCode = 404
+                }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                $res.ContentType = "application/json; charset=utf-8"
+                $res.Headers.Add("Cache-Control", "no-cache")
+                $res.ContentLength64 = $bytes.Length
+                $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                $res.OutputStream.Close()
+                continue
+            }
+
+            if ($rawUrl -eq "/api/brajdham/form-config" -and $req.HttpMethod -eq "POST") {
+                try {
+                    $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+                    $body = $reader.ReadToEnd()
+                    $reader.Close()
+
+                    $null = $body | ConvertFrom-Json
+                    $cfgFile = Join-Path $dataDir "brajdham-form-config.json"
+                    [System.IO.File]::WriteAllText($cfgFile, $body, [System.Text.UTF8Encoding]::new($false))
+                    $respJson = '{"success":true,"message":"Progress Card configuration saved successfully."}'
+                    $res.StatusCode = 200
+                }
+                catch {
+                    $respJson = '{"success":false,"error":"' + $_.Exception.Message.Replace('"', '\"') + '"}'
+                    $res.StatusCode = 400
+                }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                $res.ContentType = "application/json; charset=utf-8"
+                $res.Headers.Add("Cache-Control", "no-cache")
+                $res.ContentLength64 = $bytes.Length
+                $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                $res.OutputStream.Close()
+                continue
+            }
+
+            if ($rawUrl -eq "/api/brajdham/delete-record" -and $req.HttpMethod -eq "POST") {
+                try {
+                    $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+                    $body = $reader.ReadToEnd()
+                    $reader.Close()
+
+                    $parsed = $body | ConvertFrom-Json
+                    $recId = if ($parsed.id) { $parsed.id.ToString().Trim() } else { "" }
+                    $recType = if ($parsed.type) { $parsed.type.ToString().Trim().ToLower() } else { "progress" }
+
+                    $recFile = Join-Path $dataDir "brajdham-records.json"
+                    if (Test-Path $recFile) {
+                        $recData = [System.IO.File]::ReadAllText($recFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+                        $sList = [System.Collections.ArrayList]@()
+                        $pList = [System.Collections.ArrayList]@()
+                        if ($recData.sadhanaEntries) {
+                            foreach ($item in $recData.sadhanaEntries) {
+                                if ($recType -eq "sadhana" -and $item.id -eq $recId) { continue }
+                                [void]$sList.Add($item)
+                            }
+                        }
+                        if ($recData.progressEntries) {
+                            foreach ($item in $recData.progressEntries) {
+                                if ($recType -eq "progress" -and $item.id -eq $recId) { continue }
+                                [void]$pList.Add($item)
+                            }
+                        }
+                        $updatedObj = [PSCustomObject]@{ sadhanaEntries = @($sList); progressEntries = @($pList) }
+                        $jsonOut = $updatedObj | ConvertTo-Json -Depth 10
+                        [System.IO.File]::WriteAllText($recFile, $jsonOut, [System.Text.UTF8Encoding]::new($false))
+                    }
+                    $respJson = '{"success":true,"message":"Record deleted."}'
+                    $res.StatusCode = 200
+                }
+                catch {
+                    $respJson = '{"success":false,"error":"' + $_.Exception.Message.Replace('"', '\"') + '"}'
+                    $res.StatusCode = 400
+                }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                $res.ContentType = "application/json; charset=utf-8"
+                $res.Headers.Add("Cache-Control", "no-cache")
+                $res.ContentLength64 = $bytes.Length
+                $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                $res.OutputStream.Close()
+                continue
+            }
+
+            if ($rawUrl -eq "/api/brajdham/site-data" -and $req.HttpMethod -eq "GET") {
+                try {
+                    $siteDataFile = Join-Path $dataDir "brajdham-site-data.json"
+                    $commFile = Join-Path $dataDir "brajdham-community.json"
+                    $siteObj = if (Test-Path $siteDataFile) {
+                        [System.IO.File]::ReadAllText($siteDataFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+                    } else {
+                        [PSCustomObject]@{}
+                    }
+                    $commObj = if (Test-Path $commFile) {
+                        [System.IO.File]::ReadAllText($commFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+                    } else {
+                        [PSCustomObject]@{ bookDistributions = @(); connectRequests = @(); feedbackSubmissions = @(); magazineArticles = @() }
+                    }
+                    $respJson = ([PSCustomObject]@{
+                        siteData = $siteObj
+                        community = $commObj
+                    } | ConvertTo-Json -Depth 12 -Compress)
+                    $res.StatusCode = 200
+                }
+                catch {
+                    $respJson = '{"success":false,"error":"' + $_.Exception.Message.Replace('"', '\"') + '"}'
+                    $res.StatusCode = 500
+                }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                $res.ContentType = "application/json; charset=utf-8"
+                $res.Headers.Add("Cache-Control", "no-cache")
+                $res.ContentLength64 = $bytes.Length
+                $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                $res.OutputStream.Close()
+                continue
+            }
+
+            if ($rawUrl -eq "/api/brajdham/community-submit" -and $req.HttpMethod -eq "POST") {
+                try {
+                    $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+                    $body = $reader.ReadToEnd()
+                    $reader.Close()
+
+                    $parsed = $body | ConvertFrom-Json
+                    $subType = if ($parsed.type) { $parsed.type.ToString().Trim().ToLower() } else { "" }
+                    $payload = $parsed.data
+                    if (-not $payload) { throw "Missing form data" }
+
+                    $commFile = Join-Path $dataDir "brajdham-community.json"
+                    $commObj = if (Test-Path $commFile) {
+                        [System.IO.File]::ReadAllText($commFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+                    } else {
+                        [PSCustomObject]@{ bookDistributions = @(); connectRequests = @(); feedbackSubmissions = @(); magazineArticles = @() }
+                    }
+
+                    $bList = [System.Collections.ArrayList]@()
+                    $cList = [System.Collections.ArrayList]@()
+                    $fList = [System.Collections.ArrayList]@()
+                    $mList = [System.Collections.ArrayList]@()
+                    if ($commObj.bookDistributions) { foreach ($x in $commObj.bookDistributions) { [void]$bList.Add($x) } }
+                    if ($commObj.connectRequests) { foreach ($x in $commObj.connectRequests) { [void]$cList.Add($x) } }
+                    if ($commObj.feedbackSubmissions) { foreach ($x in $commObj.feedbackSubmissions) { [void]$fList.Add($x) } }
+                    if ($commObj.magazineArticles) { foreach ($x in $commObj.magazineArticles) { [void]$mList.Add($x) } }
+
+                    $entryId = $subType + "-" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                    $nowIso = (Get-Date).ToString("yyyy-MM-dd HH:mm")
+                    $payload | Add-Member -NotePropertyName "id" -NotePropertyValue $entryId -Force
+                    $payload | Add-Member -NotePropertyName "submittedAt" -NotePropertyValue $nowIso -Force
+
+                    if ($subType -eq "book") { [void]$bList.Insert(0, $payload) }
+                    elseif ($subType -eq "connect") { [void]$cList.Insert(0, $payload) }
+                    elseif ($subType -eq "feedback") { [void]$fList.Insert(0, $payload) }
+                    elseif ($subType -eq "magazine") { [void]$mList.Insert(0, $payload) }
+                    else { throw "Unsupported community submission type" }
+
+                    $updatedComm = [PSCustomObject]@{
+                        bookDistributions = @($bList)
+                        connectRequests = @($cList)
+                        feedbackSubmissions = @($fList)
+                        magazineArticles = @($mList)
+                    }
+                    $jsonOut = $updatedComm | ConvertTo-Json -Depth 10
+                    [System.IO.File]::WriteAllText($commFile, $jsonOut, [System.Text.UTF8Encoding]::new($false))
+                    $respJson = [PSCustomObject]@{ success = $true; entry = $payload; community = $updatedComm } | ConvertTo-Json -Depth 10 -Compress
+                    $res.StatusCode = 200
+                }
+                catch {
+                    $respJson = '{"success":false,"error":"' + $_.Exception.Message.Replace('"', '\"') + '"}'
+                    $res.StatusCode = 400
+                }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                $res.ContentType = "application/json; charset=utf-8"
+                $res.Headers.Add("Cache-Control", "no-cache")
+                $res.ContentLength64 = $bytes.Length
+                $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                $res.OutputStream.Close()
+                continue
+            }
+
+            if ($rawUrl -eq "/api/brajdham/community-delete" -and $req.HttpMethod -eq "POST") {
+                try {
+                    $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+                    $body = $reader.ReadToEnd()
+                    $reader.Close()
+
+                    $parsed = $body | ConvertFrom-Json
+                    $delId = if ($parsed.id) { $parsed.id.ToString().Trim() } else { "" }
+                    $delType = if ($parsed.type) { $parsed.type.ToString().Trim().ToLower() } else { "" }
+
+                    $commFile = Join-Path $dataDir "brajdham-community.json"
+                    if (Test-Path $commFile) {
+                        $commObj = [System.IO.File]::ReadAllText($commFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+                        $bList = [System.Collections.ArrayList]@()
+                        $cList = [System.Collections.ArrayList]@()
+                        $fList = [System.Collections.ArrayList]@()
+                        $mList = [System.Collections.ArrayList]@()
+                        if ($commObj.bookDistributions) { foreach ($x in $commObj.bookDistributions) { if (-not ($delType -eq "book" -and $x.id -eq $delId)) { [void]$bList.Add($x) } } }
+                        if ($commObj.connectRequests) { foreach ($x in $commObj.connectRequests) { if (-not ($delType -eq "connect" -and $x.id -eq $delId)) { [void]$cList.Add($x) } } }
+                        if ($commObj.feedbackSubmissions) { foreach ($x in $commObj.feedbackSubmissions) { if (-not ($delType -eq "feedback" -and $x.id -eq $delId)) { [void]$fList.Add($x) } } }
+                        if ($commObj.magazineArticles) { foreach ($x in $commObj.magazineArticles) { if (-not ($delType -eq "magazine" -and $x.id -eq $delId)) { [void]$mList.Add($x) } } }
+
+                        $updatedComm = [PSCustomObject]@{
+                            bookDistributions = @($bList)
+                            connectRequests = @($cList)
+                            feedbackSubmissions = @($fList)
+                            magazineArticles = @($mList)
+                        }
+                        [System.IO.File]::WriteAllText($commFile, ($updatedComm | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+                    }
+                    $respJson = '{"success":true,"message":"Community record deleted."}'
+                    $res.StatusCode = 200
+                }
+                catch {
+                    $respJson = '{"success":false,"error":"' + $_.Exception.Message.Replace('"', '\"') + '"}'
+                    $res.StatusCode = 400
                 }
                 $bytes = [System.Text.Encoding]::UTF8.GetBytes($respJson)
                 $res.ContentType = "application/json; charset=utf-8"

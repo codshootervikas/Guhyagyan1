@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brajdham Bhakti Centre — Sadhana Card, Progress &amp; Annual Reports | GuhyaGyan</title>
+  <meta name="description" content="Official Brajdham Bhakti Centre (ISKCON Aligarh) integration inside Guhya Gyan: Daily Sadhana Card, Monthly Progress Card, Annual Reports (2022–2026), and Seva Portals.">
+  <link rel="stylesheet" href="css/style.css?v=13.0">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="assets/images/logo.png">
+  <style>
+    .brajdham-main {
+      padding-top: 195px;
+      padding-bottom: 5rem;
+      min-height: 100vh;
+    }
+
+    .brajdham-tab-bar {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      background: rgba(18, 6, 2, 0.85);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 18px;
+      padding: 0.55rem;
+      margin-bottom: 2rem;
+      backdrop-filter: blur(12px);
+    }
+
+    .brajdham-tab-btn {
+      flex: 1;
+      min-width: 155px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.1rem;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .brajdham-tab-btn:hover {
+      background: rgba(245, 158, 11, 0.12);
+      color: var(--gold-light);
+    }
+
+    .brajdham-tab-btn.active {
+      background: linear-gradient(135deg, var(--gold-dark), var(--gold-primary));
+      color: #0c0301;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
+    }
+
+    .brajdham-panel {
+      display: none;
+    }
+
+    .brajdham-panel.active {
+      display: block;
+      animation: fadeUpPanel 0.3s ease;
+    }
+
+    @keyframes fadeUpPanel {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bd-grid-2 {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 1.75rem;
+      align-items: start;
+    }
+
+    .bd-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .bd-kpi-card {
+      background: linear-gradient(145deg, rgba(35, 13, 5, 0.88), rgba(14, 5, 2, 0.95));
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 16px;
+      padding: 1.15rem 1.2rem;
+    }
+
+    .bd-kpi-label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.35rem;
+    }
+
+    .bd-kpi-val {
+      font-family: var(--font-serif);
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      line-height: 1.1;
+    }
+
+    .bd-kpi-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 0.3rem;
+    }
+
+    .bd-sub-pills {
+      display: inline-flex;
+      gap: 0.45rem;
+      background: rgba(10, 4, 1, 0.75);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: 9999px;
+      padding: 0.25rem;
+      margin-bottom: 1.35rem;
+      flex-wrap: wrap;
+    }
+
+    .bd-sub-pill {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 0.42rem 0.95rem;
+      border-radius: 9999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .bd-sub-pill.active {
+      background: rgba(245, 158, 11, 0.22);
+      color: var(--gold-light);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .bd-embed-frame-wrap {
+      background: #fff;
+      border-radius: 16px;
+      border: 2px solid rgba(245, 158, 11, 0.45);
+      overflow: hidden;
+      min-height: 540px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .bd-embed-frame-wrap iframe {
+      width: 100%;
+      height: 640px;
+      border: 0;
+      display: block;
+    }
+
+    .bd-table-wrap {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      background: rgba(14, 5, 2, 0.7);
+    }
+
+    .bd-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+
+    .bd-table th, .bd-table td {
+      padding: 0.75rem 0.9rem;
+      border-bottom: 1px solid rgba(245, 158, 11, 0.14);
+      white-space: nowrap;
+    }
+
+    .bd-table th {
+      color: var(--gold-light);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .bd-table td {
+      color: #f1f5f9;
+    }
+
+    .bd-chart-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.65rem;
+      height: 150px;
+      padding: 1rem 0.75rem 0.4rem;
+      background: rgba(10, 4, 1, 0.55);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      border-radius: 14px;
+      overflow-x: auto;
+    }
+
+    .bd-bar-col {
+      flex: 1;
+      min-width: 42px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .bd-bar-fill {
+      width: 100%;
+      max-width: 34px;
+      background: linear-gradient(180deg, #fbbf24 0%, #ea580c 100%);
+      border-radius: 8px 8px 3px 3px;
+      min-height: 8px;
+      transition: height 0.4s ease;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+    }
+
+    .bd-bar-val {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--gold-light);
+    }
+
+    .bd-bar-lbl {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .bd-portal-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .bd-portal-card {
+      background: linear-gradient(145deg, rgba(32, 12, 5, 0.9), rgba(14, 5, 2, 0.96));
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: 16px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .bd-portal-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold-primary);
+    }
+
+    /* Official Brajdham Progress Card Scored Question Blocks */
+    .bd-q-block {
+      background: rgba(14, 5, 2, 0.72);
+      border: 1px solid rgba(245, 158, 11, 0.22);
+      border-radius: 14px;
+      padding: 0.95rem 1.05rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .bd-q-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin-bottom: 0.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .bd-q-rubric {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      margin-bottom: 0.65rem;
+    }
+
+    .bd-score-pills {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .bd-score-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      padding: 0.42rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: rgba(25, 10, 4, 0.9);
+      color: #fde68a;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .bd-score-pill:hover {
+      border-color: var(--gold-primary);
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .bd-score-pill input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .bd-score-pill.selected {
+      background: linear-gradient(135deg, var(--gold-dark), var(--gold-primary));
+      color: #0c0301;
+      border-color: #fbbf24;
+      box-shadow: 0 3px 12px rgba(245, 158, 11, 0.4);
+    }
+
+    .bd-calendar-row {
+      display: flex;
+      gap: 0.55rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .bd-calendar-row input[type="datetime-local"] {
+      flex: 1;
+      min-width: 210px;
+      color-scheme: dark;
+    }
+
+    .bd-score-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding: 0.95rem 1.15rem;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(234, 88, 12, 0.14));
+      border: 1.5px solid rgba(245, 158, 11, 0.5);
+      margin-bottom: 1.15rem;
+    }
+
+    @media (max-width: 900px) {
+      .brajdham-main {
+        padding-top: 145px;
+      }
+      .bd-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Starfield Canvas -->
+  <canvas id="celestial-canvas"></canvas>
+
+  <!-- Global Header Navigation -->
+  <header class="main-header" id="main-header">
+    <div class="header-top-banner" id="header-top-banner">
+      <div class="container announcement-inner">
+        <div class="announcement-left">
+          <span class="announcement-live-tag"><span class="beacon-circle"></span> BRAJDHAM BHAKTI CENTRE</span>
+          <span class="announcement-text">
+            <strong>ISKCON Aligarh • Brajdham Bhakti Centre:</strong> Daily Sadhana Card, Progress Card &amp; Annual Reports (2022–2026)
+          </span>
+        </div>
+        <a href="index.html#harinama-chintamani" class="announcement-action-btn">
+          <span>Join Live Class</span>
+          <span>&rarr;</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="container nav-container">
+      <a href="index.html" class="brand-logo" id="brand-logo">
+        <img src="assets/images/logo.png" alt="Guhya Gyan Foundation Logo" class="brand-logo-img" id="brand-logo-img">
+        <div class="brand-title-wrap">
+          <span class="brand-name">Guhya Gyan Foundation</span>
+          <span class="brand-sub">गुह्य ज्ञान &bull; Sacred Wisdom</span>
+        </div>
+      </a>
+
+      <nav>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="index.html" class="nav-link">Home</a></li>
+
+          <li class="nav-item-dropdown">
+            <a href="javascript:void(0)" class="nav-link dropdown-toggle" role="button" aria-haspopup="true" aria-expanded="false">
+              <span>About</span>
+              <span class="dropdown-chevron">&#9660;</span>
+            </a>
+            <ul class="dropdown-menu">
+              <li><a href="about-the-speaker.html" class="dropdown-item">About the Speaker</a></li>
+              <li><a href="brajdham.html" class="dropdown-item">Brajdham Bhakti Centre</a></li>
+              <li><a href="about-the-speaker.html#speaker-bio" class="dropdown-item">Guhya Gyan Foundation (NGO)</a></li>
+            </ul>
+          </li>
+
+          <li class="nav-item-dropdown">
+            <a href="javascript:void(0)" class="nav-link dropdown-toggle active" role="button" aria-haspopup="true" aria-expanded="false">
+              <span>Brajdham</span>
+              <span class="dropdown-chevron">&#9660;</span>
+            </a>
+            <ul class="dropdown-menu">
+              <li><a href="#sadhana-card" onclick="window.switchBrajdhamTab('sadhana')" class="dropdown-item">&#128255; Sadhana Card</a></li>
+              <li><a href="#progress-card" onclick="window.switchBrajdhamTab('progress')" class="dropdown-item">&#128200; Progress Card</a></li>
+              <li><a href="#annual-report" onclick="window.switchBrajdhamTab('reports')" class="dropdown-item">&#128202; Annual Reports</a></li>
+              <li><a href="#all-portals" onclick="window.switchBrajdhamTab('portals')" class="dropdown-item">&#127963;&#65039; All Brajdham Links</a></li>
+            </ul>
+          </li>
+
+          <li class="nav-item-dropdown">
+            <a href="javascript:void(0)" class="nav-link dropdown-toggle" role="button" aria-haspopup="true" aria-expanded="false">
+              <span>Wisdom</span>
+              <span class="dropdown-chevron">&#9660;</span>
+            </a>
+            <ul class="dropdown-menu">
+              <li><a href="index.html#harinama-chintamani" class="dropdown-item">Harinama Live Class</a></li>
+              <li><a href="index.html#discourses" class="dropdown-item">Discourses &amp; Katha Library</a></li>
+              <li><a href="quiz.html" class="dropdown-item">Vedic Wisdom Quizzes</a></li>
+              <li><a href="sanctuary.html" class="dropdown-item">Seeker Sanctuary</a></li>
+            </ul>
+          </li>
+
+          <li class="mobile-drawer-cta">
+            <div class="mobile-drawer-actions">
+              <a href="index.html#harinama-chintamani" class="btn btn-pill-live">
+                <span class="live-beacon-pulse"></span>
+                <span>LIVE CLASS (Harinama)</span>
+              </a>
+              <a href="contact.html" class="btn btn-pill-contact">
+                <span>CONTACT US</span>
+              </a>
+            </div>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="index.html#harinama-chintamani" class="btn btn-pill-live" id="nav-live-btn">
+          <span class="live-beacon-pulse"></span>
+          <span>LIVE CLASS</span>
+        </a>
+        <a href="contact.html" class="btn btn-pill-contact" id="nav-contact-btn">
+          <span>CONTACT US</span>
+        </a>
+        <div id="nav-auth-actions" class="nav-auth-slot" style="display: inline-flex; align-items: center; gap: 0.45rem;"></div>
+      </div>
+
+      <button class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle Navigation Menu">&#9776;</button>
+    </div>
+  </header>
+
+  <main class="brajdham-main" id="brajdham-main">
+    <div class="container">
+
+      <!-- Page Header -->
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1.25rem; margin-bottom: 1.75rem; padding-bottom: 1.25rem; border-bottom: 1px solid rgba(245, 158, 11, 0.22);">
+        <div>
+          <div class="sanskrit-subtitle" style="justify-content: flex-start; margin-bottom: 0.35rem;">
+            Sadhana, Progress, Annual Reports &amp; Community &bull; Brajdham Bhakti Centre (ISKCON Aligarh)
+          </div>
+          <h1 class="font-cinzel" style="font-size: clamp(1.8rem, 3.4vw, 2.65rem); color: #fff; line-height: 1.15; margin-bottom: 0.45rem;">
+            Brajdham <span class="gold-gradient-text">Sadhana &amp; Reports Hub</span>
+          </h1>
+          <p style="color: var(--text-secondary); font-size: 0.96rem; max-width: 720px; margin: 0;">
+            Track your daily Sadhana Card &amp; Progress Card, explore 2022–2026 Annual Reports, Morning Attendance, Arjuna Group, Wednesday Classes, Book Distribution, Magazine, and Connect directly inside Guhya Gyan.
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+          <a href="sanctuary.html" class="btn btn-outline btn-sm">&#129496; Seeker Sanctuary</a>
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.switchBrajdhamTab('portals'); window.switchHubModule('connect-feedback');">
+            <span>&#129309; Connect / Feedback</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Tab Switcher -->
+      <div class="brajdham-tab-bar" role="tablist">
+        <button type="button" class="brajdham-tab-btn active" id="bd-tab-sadhana" onclick="window.switchBrajdhamTab('sadhana')">
+          <span>&#128255;</span>
+          <span>Sadhana Card</span>
+        </button>
+        <button type="button" class="brajdham-tab-btn" id="bd-tab-progress" onclick="window.switchBrajdhamTab('progress')">
+          <span>&#128200;</span>
+          <span>Progress Card</span>
+        </button>
+        <button type="button" class="brajdham-tab-btn" id="bd-tab-reports" onclick="window.switchBrajdhamTab('reports')">
+          <span>&#128202;</span>
+          <span>Annual Reports (2022–2026)</span>
+        </button>
+        <button type="button" class="brajdham-tab-btn" id="bd-tab-portals" onclick="window.switchBrajdhamTab('portals')">
+          <span>&#127963;&#65039;</span>
+          <span>Community Hub &amp; Data</span>
+        </button>
+      </div>
+
+      <!-- ================= TAB 1: SADHANA CARD ================= -->
+      <section class="brajdham-panel active" id="bd-panel-sadhana">
+        <!-- Native Sadhana Card View -->
+        <div id="sad-view-native">
+          <div class="bd-grid-2">
+            <!-- Left: Daily Sadhana Entry Form -->
+            <div class="sacred-card">
+              <h3 class="font-cinzel" style="font-size: 1.3rem; color: #fff; margin-bottom: 0.3rem;">
+                Daily Sadhana Card
+              </h3>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+                Log your daily Hare Krishna Japa rounds, Mangala Aarti, scripture reading &amp; hearing. Saves directly to your Guhya Gyan vault &amp; updates your streak.
+              </p>
+
+              <form id="bd-sadhana-form" onsubmit="window.handleBrajdhamSadhanaSubmit(event)">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; margin-bottom: 0.9rem;">
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="sad-name">Seeker Name <span class="req">*</span></label>
+                    <input type="text" id="sad-name" class="form-input" required placeholder="Your Name" style="background: rgba(10,4,1,0.9);">
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="sad-date">Sadhana Date <span class="req">*</span></label>
+                    <input type="date" id="sad-date" class="form-input" required style="background: rgba(10,4,1,0.9);">
+                  </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; margin-bottom: 0.9rem;">
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="sad-wakeup">Wake-up Time</label>
+                    <input type="time" id="sad-wakeup" class="form-input" value="04:15" style="background: rgba(10,4,1,0.9);">
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="sad-rounds">Japa Rounds Completed <span class="req">*</span></label>
+                    <input type="number" id="sad-rounds" class="form-input" min="0" max="128" value="16" required style="background: rgba(10,4,1,0.9);">
+                  </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; margin-bottom: 0.9rem;">
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="sad-reading">Book Reading (Minutes)</label>
+                    <input type="number" id="sad-reading" class="form-input" min="0" max="600" value="30" style="background: rgba(10,4,1,0.9);">
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="sad-hearing">Lecture / Katha Hearing (Mins)</label>
+                    <input type="number" id="sad-hearing" class="form-input" min="0" max="600" value="30" style="background: rgba(10,4,1,0.9);">
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0.9rem;">
+                  <label class="form-label" for="sad-book">Scripture / Grantha Studied</label>
+                  <input type="text" id="sad-book" class="form-input" value="Harinama Chintamani / Bhagavad Gita" style="background: rgba(10,4,1,0.9);">
+                </div>
+
+                <div style="display: flex; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 0.95rem; padding: 0.75rem 1rem; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px;">
+                  <label style="display: flex; align-items: center; gap: 0.45rem; cursor: pointer; color: #fde68a; font-size: 0.88rem;">
+                    <input type="checkbox" id="sad-mangala" checked style="accent-color: var(--gold-primary);">
+                    <span>Mangala Aarti Attended (4:30 AM)</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 0.45rem; cursor: pointer; color: #fde68a; font-size: 0.88rem;">
+                    <input type="checkbox" id="sad-morning" checked style="accent-color: var(--gold-primary);">
+                    <span>Morning Program / Guru Puja</span>
+                  </label>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1.15rem;">
+                  <label class="form-label" for="sad-seva">Seva / Spiritual Reflection</label>
+                  <textarea id="sad-seva" class="form-input" rows="2" placeholder="Optional: Tulsi seva, book reading notes, or class reflections..." style="background: rgba(10,4,1,0.9);"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; font-weight: 700;">
+                  <span>&#128255; Save Today's Sadhana Card</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Right: Live Sadhana Log & Summary -->
+            <div class="sacred-card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+                <div>
+                  <h3 class="font-cinzel" style="font-size: 1.25rem; color: #fff; margin-bottom: 0.2rem;">
+                    Recent Sadhana Card Log
+                  </h3>
+                  <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0;">Your saved daily devotion entries</p>
+                </div>
+                <span style="font-size: 0.78rem; color: #86efac; background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.35); border-radius: 9999px; padding: 0.25rem 0.7rem;">Synced Locally</span>
+              </div>
+
+              <div class="bd-kpi-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 1.15rem;">
+                <div class="bd-kpi-card">
+                  <div class="bd-kpi-label">Days Logged</div>
+                  <div class="bd-kpi-val" id="sad-stat-days">0</div>
+                </div>
+                <div class="bd-kpi-card">
+                  <div class="bd-kpi-label">Total Japa Rounds</div>
+                  <div class="bd-kpi-val" id="sad-stat-rounds">0</div>
+                </div>
+              </div>
+
+              <div class="bd-table-wrap">
+                <table class="bd-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Wake</th>
+                      <th>Rounds</th>
+                      <th>Read / Hear</th>
+                      <th>Aarti</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bd-sadhana-log-tbody">
+                    <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No Sadhana entries yet. Log today's Sadhana on the left!</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: PROGRESS CARD ================= -->
+      <section class="brajdham-panel" id="bd-panel-progress">
+        <div class="bd-sub-pills">
+          <button type="button" class="bd-sub-pill active" id="prog-sub-native" onclick="window.switchProgressSubView('native')">
+            &#128221; Fill Daily Progress Card &amp; Live Log
+          </button>
+          <button type="button" class="bd-sub-pill" id="prog-sub-weekly" onclick="window.switchProgressSubView('weekly')">
+            &#127942; Live Weekly Progress Leaderboard
+          </button>
+        </div>
+
+        <div id="prog-view-native">
+          <!-- KPI Overview -->
+          <div class="bd-kpi-grid">
+            <div class="bd-kpi-card">
+              <div class="bd-kpi-label">Latest Daily Score</div>
+              <div class="bd-kpi-val" id="prog-latest-score">0 / 65</div>
+              <div class="bd-kpi-sub" id="prog-latest-pct">Fill today's card below</div>
+            </div>
+            <div class="bd-kpi-card">
+              <div class="bd-kpi-label">Avg Daily Japa</div>
+              <div class="bd-kpi-val" id="prog-avg-rounds">0.0</div>
+              <div class="bd-kpi-sub">Rounds / Day</div>
+            </div>
+            <div class="bd-kpi-card">
+              <div class="bd-kpi-label">Mangala Aarti %</div>
+              <div class="bd-kpi-val" id="prog-mangala-pct">0%</div>
+              <div class="bd-kpi-sub">Morning Attendance</div>
+            </div>
+            <div class="bd-kpi-card">
+              <div class="bd-kpi-label">Cards Submitted</div>
+              <div class="bd-kpi-val" id="prog-total-cards">0</div>
+              <div class="bd-kpi-sub">Total Progress Logs</div>
+            </div>
+          </div>
+
+          <div class="bd-grid-2">
+            <!-- Left: Exact Brajdham Daily Progress Card Form -->
+            <div class="sacred-card">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.35rem;">
+                <h3 class="font-cinzel" id="bd-prog-form-title" style="font-size: 1.3rem; color: #fff; margin: 0;">
+                  Progress Card - Brajdham Bhakti Centre
+                </h3>
+                <span id="bd-prog-max-badge" style="font-size: 0.76rem; color: #86efac; background: rgba(34,197,94,0.16); border: 1px solid rgba(34,197,94,0.4); border-radius: 9999px; padding: 0.2rem 0.65rem; font-weight: 700;">
+                  Max 65 Marks
+                </span>
+              </div>
+              <p id="bd-prog-form-note" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 1.15rem;">
+                Note: Only rounds chanted on <strong>Japa Mala (beads)</strong> should be counted (not counter/fingers).
+              </p>
+
+              <form id="bd-progress-form" onsubmit="window.handleBrajdhamProgressSubmit(event)">
+                <!-- 1. Name & Category -->
+                <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 0.85rem; margin-bottom: 0.9rem;">
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="prog-name-select">1. Name <span class="req">*</span></label>
+                    <select id="prog-name-select" class="form-input" onchange="window.onProgressNameChange(this.value)" style="background: rgba(10,4,1,0.95);">
+                      <option value="__custom__">+ Other Seeker (Enter Name)</option>
+                    </select>
+                    <input type="text" id="prog-name-custom" class="form-input" placeholder="Enter your full name..." style="display: none; margin-top: 0.45rem; background: rgba(10,4,1,0.95);">
+                  </div>
+
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">2. Category <span class="req">*</span></label>
+                    <div class="bd-score-pills" data-group="prog-category" style="margin-top: 0.15rem;">
+                      <label class="bd-score-pill selected" onclick="window.selectScorePill(this)">
+                        <input type="radio" name="prog-category" value="Boys" checked> Boys
+                      </label>
+                      <label class="bd-score-pill" onclick="window.selectScorePill(this)">
+                        <input type="radio" name="prog-category" value="Girls"> Girls
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 3. Date & Time Calendar Picker -->
+                <div class="form-group" style="margin-bottom: 1rem;">
+                  <label class="form-label" for="prog-datetime">3. Date &amp; Time <span class="req">*</span></label>
+                  <div class="bd-calendar-row">
+                    <input type="datetime-local" id="prog-datetime" class="form-input" required style="background: rgba(10,4,1,0.95);">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="window.openProgressCalendarPicker()" title="Open Date & Time Calendar">
+                      &#128197; Calendar
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="window.setProgressDateTimeNow()" style="color: var(--gold-light);">
+                      Now
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Dynamic Scored Questions Rendered from Admin Config (/api/brajdham/form-config) -->
+                <div id="bd-progress-questions-container"></div>
+
+                <!-- Live Score Preview Banner -->
+                <div class="bd-score-banner">
+                  <div>
+                    <div style="font-size: 0.78rem; color: #fed7aa; text-transform: uppercase; letter-spacing: 0.05em;">Calculated Daily Progress Score</div>
+                    <div style="font-size: 1.4rem; font-weight: 700; color: #fff;">
+                      <span id="prog-live-score-val" style="color: var(--gold-light);">0</span> / <span id="prog-live-max-val">65</span> Marks
+                    </div>
+                  </div>
+                  <div style="font-size: 1.35rem; font-weight: 700; color: #86efac;" id="prog-live-pct-val">0%</div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; font-weight: 700; padding: 0.85rem;">
+                  <span>&#128200; Submit Daily Progress Card</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Right: Daily Score Trend & Submitted Progress Cards Table -->
+            <div class="sacred-card">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.35rem;">
+                <h3 class="font-cinzel" style="font-size: 1.25rem; color: #fff; margin: 0;">
+                  Daily Progress Score Trend
+                </h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="window.switchProgressSubView('weekly')">
+                  Weekly Rankings &#127942;
+                </button>
+              </div>
+              <p style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                Scores across submitted Daily Progress Cards (out of 65)
+              </p>
+
+              <div class="bd-chart-bars" id="bd-rounds-chart">
+                <div style="color: var(--text-muted); font-size: 0.85rem; margin: auto;">Submit Progress Cards to visualize daily scores.</div>
+              </div>
+
+              <h4 class="font-cinzel" style="font-size: 1.05rem; color: var(--gold-light); margin: 1.5rem 0 0.75rem;">
+                Submitted Progress Cards Ledger
+              </h4>
+              <div class="bd-table-wrap">
+                <table class="bd-table">
+                  <thead>
+                    <tr>
+                      <th>Date &amp; Time</th>
+                      <th>Seeker</th>
+                      <th>Cat.</th>
+                      <th>Score</th>
+                      <th>%</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bd-progress-log-tbody">
+                    <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.25rem;">No daily progress cards submitted yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="prog-view-weekly" style="display: none;">
+          <div class="sacred-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+              <div>
+                <h3 class="font-cinzel" style="font-size: 1.25rem; color: #fff; margin-bottom: 0.2rem;">
+                  Weekly Progress Card Leaderboard
+                </h3>
+                <p style="font-size: 0.84rem; color: var(--text-secondary); margin: 0;">
+                  Devotee consistency rankings across recent Progress Card &amp; Morning Japa submissions
+                </p>
+              </div>
+              <span style="font-size: 0.8rem; color: #86efac; background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.35); border-radius: 9999px; padding: 0.25rem 0.75rem;">
+                Hosted Natively
+              </span>
+            </div>
+            <div class="bd-table-wrap">
+              <table class="bd-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Devotee Name</th>
+                    <th>Weighted Weekly %</th>
+                    <th>Days Filled (7d)</th>
+                    <th>Morning Japa Days</th>
+                  </tr>
+                </thead>
+                <tbody id="bd-weekly-leaderboard-tbody">
+                  <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">Loading weekly leaderboard...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: ANNUAL REPORTS ================= -->
+      <section class="brajdham-panel" id="bd-panel-reports">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+          <div class="bd-sub-pills" style="margin-bottom: 0;">
+            <button type="button" class="bd-sub-pill active" data-year="2026" onclick="window.selectAnnualReportYear('2026')">2026 Report (Live)</button>
+            <button type="button" class="bd-sub-pill" data-year="2025" onclick="window.selectAnnualReportYear('2025')">2025</button>
+            <button type="button" class="bd-sub-pill" data-year="2024" onclick="window.selectAnnualReportYear('2024')">2024</button>
+            <button type="button" class="bd-sub-pill" data-year="2023" onclick="window.selectAnnualReportYear('2023')">2023</button>
+            <button type="button" class="bd-sub-pill" data-year="2022" onclick="window.selectAnnualReportYear('2022')">2022 (All 13 Awards)</button>
+          </div>
+
+          <span style="font-size: 0.8rem; color: #86efac; background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.35); border-radius: 9999px; padding: 0.3rem 0.85rem; font-weight: 600;">
+            100% Native Brajdham Reports Data
+          </span>
+        </div>
+
+        <!-- Year Summary KPI Cards -->
+        <div class="bd-kpi-grid">
+          <div class="bd-kpi-card">
+            <div class="bd-kpi-label" id="rep-kpi1-label">2026 Progress Submissions</div>
+            <div class="bd-kpi-val" id="rep-kpi1-val">0</div>
+            <div class="bd-kpi-sub" id="rep-kpi1-sub">Historical + Live Cards</div>
+          </div>
+          <div class="bd-kpi-card">
+            <div class="bd-kpi-label" id="rep-kpi2-label">Active Seekers</div>
+            <div class="bd-kpi-val" id="rep-kpi2-val">0</div>
+            <div class="bd-kpi-sub" id="rep-kpi2-sub">Boys &amp; Girls Wing</div>
+          </div>
+          <div class="bd-kpi-card">
+            <div class="bd-kpi-label" id="rep-kpi3-label">Average Sadhana Score</div>
+            <div class="bd-kpi-val" id="rep-kpi3-val">0%</div>
+            <div class="bd-kpi-sub" id="rep-kpi3-sub">Across Recorded Entries</div>
+          </div>
+          <div class="bd-kpi-card">
+            <div class="bd-kpi-label" id="rep-kpi4-label">Local Logs / Quizzes</div>
+            <div class="bd-kpi-val" id="rep-kpi4-val">0</div>
+            <div class="bd-kpi-sub" id="rep-kpi4-sub">Community Activity</div>
+          </div>
+        </div>
+
+        <!-- Dynamic Native Year Report Body -->
+        <div id="bd-native-report-view"></div>
+      </section>
+
+      <!-- ================= TAB 4: COMMUNITY HUB & ALL PORTAL DATA ================= -->
+      <section class="brajdham-panel" id="bd-panel-portals">
+        <div class="bd-sub-pills" id="bd-hub-sub-pills">
+          <button type="button" class="bd-sub-pill active" data-hub="overview" onclick="window.switchHubModule('overview')">&#127963;&#65039; Directory &amp; Morning Program</button>
+          <button type="button" class="bd-sub-pill" data-hub="attendance" onclick="window.switchHubModule('attendance')">&#128197; Attendance &amp; Japa</button>
+          <button type="button" class="bd-sub-pill" data-hub="arjuna" onclick="window.switchHubModule('arjuna')">&#127993; Arjuna Group &amp; Recognition</button>
+          <button type="button" class="bd-sub-pill" data-hub="wednesday" onclick="window.switchHubModule('wednesday')">&#128249; Wednesday Classes &amp; Quiz</button>
+          <button type="button" class="bd-sub-pill" data-hub="seva-girls" onclick="window.switchHubModule('seva-girls')">&#128591; Boys Seva &amp; Girls Program</button>
+          <button type="button" class="bd-sub-pill" data-hub="books" onclick="window.switchHubModule('books')">&#128218; Book Distribution</button>
+          <button type="button" class="bd-sub-pill" data-hub="magazine" onclick="window.switchHubModule('magazine')">&#128240; Devotee Magazine</button>
+          <button type="button" class="bd-sub-pill" data-hub="connect-feedback" onclick="window.switchHubModule('connect-feedback')">&#129309; Connect &amp; Feedback</button>
+        </div>
+
+        <!-- Native Hub Module Content -->
+        <div id="bd-native-hub-panel"></div>
+
+        <!-- Quick Portal Launcher Cards (100% Local Routing) -->
+        <div style="margin-top: 2.25rem; padding-top: 1.5rem; border-top: 1px solid rgba(245, 158, 11, 0.2);">
+          <h3 class="font-cinzel" style="font-size: 1.15rem; color: var(--gold-light); margin-bottom: 1rem;">
+            Quick Jump to All Brajdham Modules
+          </h3>
+          <div class="bd-portal-cards-grid" id="bd-all-portals-grid">
+            <!-- Dynamically populated by js/brajdham.js -->
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div id="toast-container"></div>
+
+  <script src="js/auth.js?v=12.0"></script>
+  <script src="js/main.js?v=14.0"></script>
+  <script src="js/brajdham.js?v=3.0"></script>
+  <script src="js/brajdham-views.js?v=1.0"></script>
+  <script>
+    window.switchBrajdhamTab = function(tab) {
+      ['sadhana', 'progress', 'reports', 'portals'].forEach(function(k) {
+        var btn = document.getElementById('bd-tab-' + k);
+        var panel = document.getElementById('bd-panel-' + k);
+        if (btn) btn.classList.toggle('active', k === tab);
+        if (panel) panel.classList.toggle('active', k === tab);
+      });
+    };
+
+    window.switchProgressSubView = function(view) {
+      ['native', 'weekly'].forEach(function(v) {
+        var btn = document.getElementById('prog-sub-' + v);
+        var box = document.getElementById('prog-view-' + v);
+        if (btn) btn.classList.toggle('active', v === view);
+        if (box) box.style.display = v === view ? 'block' : 'none';
+      });
+      if (view === 'weekly' && typeof window.renderWeeklyLeaderboard === 'function') {
+        window.renderWeeklyLeaderboard();
+      }
+    };
+
+    window.selectAnnualReportYear = function(year) {
+      window.brajdhamHub.activeReportYear = year;
+      document.querySelectorAll('#bd-panel-reports .bd-sub-pill').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-year') === year);
+      });
+      if (typeof window.renderAnnualReportNative === 'function') {
+        window.renderAnnualReportNative(year);
+      }
+    };
+
+    window.openNativePortalCard = function(idx) {
+      var links = window.brajdhamHub.getOfficialLinks();
+      var item = links[idx];
+      if (!item) return;
+      if (item.hubTab) {
+        window.switchBrajdhamTab('portals');
+        if (typeof window.switchHubModule === 'function') window.switchHubModule(item.hubTab);
+        var panel = document.getElementById('bd-native-hub-panel');
+        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      if (item.sectionId === 'sadhana-card') {
+        window.switchBrajdhamTab('sadhana');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (item.sectionId === 'progress-card') {
+        window.switchBrajdhamTab('progress');
+        window.switchProgressSubView('native');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (item.sectionId === 'annual-reports') {
+        window.switchBrajdhamTab('reports');
+        window.selectAnnualReportYear(item.reportYear || '2026');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    window.onProgressNameChange = function(val) {
+      var customInp = document.getElementById('prog-name-custom');
+      if (customInp) {
+        customInp.style.display = val === '__custom__' ? 'block' : 'none';
+        if (val === '__custom__') customInp.focus();
+      }
+    };
+
+    window.setProgressDateTimeNow = function() {
+      var dtInp = document.getElementById('prog-datetime');
+      if (!dtInp) return;
+      var now = new Date();
+      var pad = function(n) { return String(n).padStart(2, '0'); };
+      dtInp.value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) +
+                    'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+    };
+
+    window.openProgressCalendarPicker = function() {
+      var dtInp = document.getElementById('prog-datetime');
+      if (!dtInp) return;
+      if (typeof dtInp.showPicker === 'function') {
+        try { dtInp.showPicker(); return; } catch (e) {}
+      }
+      dtInp.focus();
+      dtInp.click();
+    };
+
+    window.selectScorePill = function(labelEl) {
+      var parent = labelEl.closest('.bd-score-pills');
+      if (parent) {
+        parent.querySelectorAll('.bd-score-pill').forEach(function(p) {
+          p.classList.remove('selected');
+        });
+      }
+      var qBlock = labelEl.closest('.bd-q-block');
+      if (qBlock) qBlock.style.borderColor = '';
+      labelEl.classList.add('selected');
+      var radio = labelEl.querySelector('input[type="radio"]');
+      if (radio) radio.checked = true;
+      window.updateProgressLiveScore();
+    };
+
+    function hasCheckedScoreVal(fieldName) {
+      var box = document.querySelector('.bd-score-pills[data-score-field="' + fieldName + '"]');
+      if (!box) return false;
+      return !!box.querySelector('input[type="radio"]:checked');
+    }
+
+    function getCheckedScoreVal(fieldName) {
+      var box = document.querySelector('.bd-score-pills[data-score-field="' + fieldName + '"]');
+      if (!box) return 0;
+      var checked = box.querySelector('input[type="radio"]:checked');
+      return checked ? Number(checked.value) || 0 : 0;
+    }
+
+    window.resetProgressScorePills = function() {
+      document.querySelectorAll('.bd-score-pills[data-score-field]').forEach(function(box) {
+        box.querySelectorAll('.bd-score-pill').forEach(function(p) { p.classList.remove('selected'); });
+        box.querySelectorAll('input[type="radio"]').forEach(function(r) { r.checked = false; });
+      });
+      window.updateProgressLiveScore();
+    };
+
+    function getActiveConfigQuestions() {
+      var cfg = window.brajdhamHub.formConfig || {};
+      var qs = Array.isArray(cfg.questions) ? cfg.questions : [];
+      return qs.filter(function(q) { return q.enabled !== false; });
+    }
+
+    function getActiveMaxMarks() {
+      return getActiveConfigQuestions().reduce(function(sum, q) {
+        return sum + (Number(q.maxMarks) || 5);
+      }, 0) || 65;
+    }
+
+    window.renderProgressFormFromConfig = function() {
+      var cfg = window.brajdhamHub.formConfig || {};
+      var titleEl = document.getElementById('bd-prog-form-title');
+      var noteEl = document.getElementById('bd-prog-form-note');
+      var maxBadgeEl = document.getElementById('bd-prog-max-badge');
+      var liveMaxEl = document.getElementById('prog-live-max-val');
+
+      if (titleEl && cfg.formTitle) titleEl.textContent = cfg.formTitle;
+      if (noteEl && cfg.formNote) noteEl.textContent = cfg.formNote;
+
+      var maxMarks = getActiveMaxMarks();
+      if (maxBadgeEl) maxBadgeEl.textContent = 'Max ' + maxMarks + ' Marks';
+      if (liveMaxEl) liveMaxEl.textContent = maxMarks;
+
+      // Populate Devotee Names dropdown
+      var sel = document.getElementById('prog-name-select');
+      if (sel) {
+        var names = Array.isArray(cfg.names) ? cfg.names : ['Vikas'];
+        var user = window.brajdhamHub.getCurrentUser();
+        var optionsHtml = names.map(function(n) {
+          var esc = window.brajdhamHub.escapeHtml(n);
+          return '<option value="' + esc + '">' + esc + '</option>';
+        }).join('');
+        optionsHtml += '<option value="__custom__">+ Other Seeker (Enter Name)</option>';
+        sel.innerHTML = optionsHtml;
+
+        if (user && user.name) {
+          var matchOpt = Array.from(sel.options).find(function(o) {
+            return o.value.toLowerCase() === user.name.trim().toLowerCase();
+          });
+          if (matchOpt) {
+            sel.value = matchOpt.value;
+          } else {
+            var opt = document.createElement('option');
+            opt.value = user.name;
+            opt.textContent = user.name;
+            sel.insertBefore(opt, sel.firstChild);
+            sel.value = user.name;
+          }
+        }
+      }
+
+      // Render dynamic questions (never pre-selected!)
+      var qContainer = document.getElementById('bd-progress-questions-container');
+      if (qContainer) {
+        var qs = getActiveConfigQuestions();
+        qContainer.innerHTML = qs.map(function(q) {
+          var field = window.brajdhamHub.escapeHtml(q.field || q.id);
+          var title = window.brajdhamHub.escapeHtml(q.title);
+          var rubric = window.brajdhamHub.escapeHtml(q.rubric || '');
+          var maxM = Number(q.maxMarks) || 5;
+          var pillsHtml = '';
+
+          if (q.type === 'yesno5') {
+            pillsHtml = '<label class="bd-score-pill" onclick="window.selectScorePill(this)"><input type="radio" name="q_' + field + '" value="' + maxM + '">Yes (' + maxM + ')</label>' +
+                        '<label class="bd-score-pill" onclick="window.selectScorePill(this)"><input type="radio" name="q_' + field + '" value="0">No (0)</label>';
+          } else {
+            for (var v = 0; v <= maxM; v++) {
+              pillsHtml += '<label class="bd-score-pill" onclick="window.selectScorePill(this)"><input type="radio" name="q_' + field + '" value="' + v + '">' + v + '</label>';
+            }
+          }
+
+          return '<div class="bd-q-block">' +
+            '<div class="bd-q-title"><span>' + title + '</span><span>Marks (0–' + maxM + ')</span></div>' +
+            (rubric ? '<div class="bd-q-rubric">' + rubric + '</div>' : '') +
+            '<div class="bd-score-pills" data-score-field="' + field + '">' + pillsHtml + '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      window.updateProgressLiveScore();
+    };
+
+    window.updateProgressLiveScore = function() {
+      var qs = getActiveConfigQuestions();
+      var total = qs.reduce(function(acc, q) { return acc + getCheckedScoreVal(q.field || q.id); }, 0);
+      var maxMarks = getActiveMaxMarks();
+      var pct = maxMarks > 0 ? Math.round((total / maxMarks) * 100) : 0;
+      var scoreEl = document.getElementById('prog-live-score-val');
+      var pctEl = document.getElementById('prog-live-pct-val');
+      if (scoreEl) scoreEl.textContent = total;
+      if (pctEl) pctEl.textContent = pct + '%';
+    };
+
+    window.enable9PmMobileAlerts = async function() {
+      if (!('Notification' in window)) {
+        if (window.showToast) window.showToast('Daily 9:00 PM reminder alerts are active!', 'info');
+        return;
+      }
+      try {
+        var perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          try { localStorage.setItem('gg_mobile_9pm_enabled', 'true'); } catch(e) {}
+          if ('serviceWorker' in navigator) {
+            await navigator.serviceWorker.register('sw.js');
+          }
+          if (window.showToast) window.showToast('9:00 PM Mobile Alerts Enabled!', 'success');
+          if (typeof window.sendMobileProgressNotification === 'function') {
+            window.sendMobileProgressNotification('9:00 PM Daily Alert Enabled', 'You will receive a daily reminder at 9:00 PM to fill your Progress Card.');
+          }
+        } else {
+          if (window.showToast) window.showToast('In-site 9:00 PM popup reminder is active!', 'info');
+        }
+      } catch (e) {}
+    };
+
+    function renderSadhanaAndProgress() {
+      var user = window.brajdhamHub.getCurrentUser();
+      var email = user ? user.email : '';
+      var stats = window.brajdhamHub.computeSeekerStats(email);
+
+      var dEl = document.getElementById('sad-stat-days');
+      var rEl = document.getElementById('sad-stat-rounds');
+      if (dEl) dEl.textContent = stats.totalDays;
+      if (rEl) rEl.textContent = stats.totalRounds;
+
+      var avgR = document.getElementById('prog-avg-rounds');
+      var mPct = document.getElementById('prog-mangala-pct');
+      if (avgR) avgR.textContent = stats.avgRounds;
+      if (mPct) mPct.textContent = stats.mangalaPct + '%';
+
+      var pList = window.brajdhamHub.records.progressEntries || [];
+      var totCardsEl = document.getElementById('prog-total-cards');
+      var latestScoreEl = document.getElementById('prog-latest-score');
+      var latestPctEl = document.getElementById('prog-latest-pct');
+      if (totCardsEl) totCardsEl.textContent = pList.length;
+      if (pList.length > 0 && pList[0].totalScore !== undefined) {
+        if (latestScoreEl) latestScoreEl.textContent = pList[0].totalScore + ' / ' + (pList[0].maxScore || 65);
+        if (latestPctEl) latestPctEl.textContent = (pList[0].percentage || 0) + '% • ' + (pList[0].name || '');
+      }
+
+      // Render Sadhana log table
+      var tbody = document.getElementById('bd-sadhana-log-tbody');
+      if (tbody) {
+        if (!stats.entries.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No Sadhana entries yet. Log today\'s Sadhana on the left!</td></tr>';
+        } else {
+          tbody.innerHTML = stats.entries.slice(0, 10).map(function(e) {
+            return '<tr>' +
+              '<td>' + window.brajdhamHub.escapeHtml(e.date) + '</td>' +
+              '<td>' + window.brajdhamHub.escapeHtml(e.wakeUpTime) + '</td>' +
+              '<td><strong style="color: var(--gold-light);">' + (e.japaRounds || 0) + '</strong></td>' +
+              '<td>' + (e.readingMinutes || 0) + 'm / ' + (e.hearingMinutes || 0) + 'm</td>' +
+              '<td>' + (e.mangalaAarti ? '&#9989;' : '&#10060;') + '</td>' +
+              '</tr>';
+          }).join('');
+        }
+      }
+
+      // Render Bar Chart (last 7 Progress Cards by Score out of 65)
+      var chartEl = document.getElementById('bd-rounds-chart');
+      if (chartEl) {
+        var recent = pList.slice(0, 7).reverse();
+        if (!recent.length) {
+          chartEl.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem; margin: auto;">Submit Progress Cards to visualize daily scores.</div>';
+        } else {
+          chartEl.innerHTML = recent.map(function(p) {
+            var sc = p.totalScore !== undefined ? Number(p.totalScore) : Math.round((Number(p.avgRounds) || 0) * 3);
+            var pct = Math.max(8, Math.min(100, Math.round((sc / 65) * 100)));
+            var lbl = ((p.date || p.month || '') + '').slice(5, 10);
+            return '<div class="bd-bar-col">' +
+              '<span class="bd-bar-val">' + sc + '</span>' +
+              '<div class="bd-bar-fill" style="height:' + pct + '%"></div>' +
+              '<span class="bd-bar-lbl">' + window.brajdhamHub.escapeHtml(lbl) + '</span>' +
+              '</div>';
+          }).join('');
+        }
+      }
+
+      // Render Progress log table
+      var pBody = document.getElementById('bd-progress-log-tbody');
+      if (pBody) {
+        if (!pList.length) {
+          pBody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.25rem;">No daily progress cards submitted yet.</td></tr>';
+        } else {
+          pBody.innerHTML = pList.slice(0, 12).map(function(p) {
+            var dtDisp = (p.dateTime || p.date || p.month || '').replace('T', ' ');
+            var scDisp = p.totalScore !== undefined ? (p.totalScore + '/' + (p.maxScore || 65)) : ((p.avgRounds || 0) + ' rds');
+            var pctDisp = p.percentage !== undefined ? (p.percentage + '%') : '—';
+            return '<tr>' +
+              '<td>' + window.brajdhamHub.escapeHtml(dtDisp) + '</td>' +
+              '<td>' + window.brajdhamHub.escapeHtml(p.name) + '</td>' +
+              '<td>' + window.brajdhamHub.escapeHtml(p.category || 'Boys') + '</td>' +
+              '<td><strong style="color: var(--gold-light);">' + scDisp + '</strong></td>' +
+              '<td><span style="color: #86efac; font-weight: 700;">' + pctDisp + '</span></td>' +
+              '</tr>';
+          }).join('');
+        }
+      }
+    }
+
+    function renderAnnualStats(year) {
+      if (typeof window.renderAnnualReportNative === 'function') {
+        window.renderAnnualReportNative(year);
+      }
+    }
+
+    function renderAllPortals() {
+      var grid = document.getElementById('bd-all-portals-grid');
+      if (!grid) return;
+      var links = window.brajdhamHub.getOfficialLinks();
+      grid.innerHTML = links.map(function(l, idx) {
+        var safeTitle = window.brajdhamHub.escapeHtml(l.title);
+        var safeSub = window.brajdhamHub.escapeHtml(l.subtitle);
+        return '<div class="bd-portal-card">' +
+          '<div>' +
+            '<div style="font-size: 1.75rem; margin-bottom: 0.45rem;">' + l.icon + '</div>' +
+            '<h4 class="font-cinzel" style="color: #fff; font-size: 1.05rem; margin-bottom: 0.25rem;">' + safeTitle + '</h4>' +
+            '<p style="color: var(--text-secondary); font-size: 0.82rem; margin: 0; line-height: 1.45;">' + safeSub + '</p>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary btn-sm" style="width: 100%; justify-content: center;" onclick="window.openNativePortalCard(' + idx + ')">Open Module &rarr;</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    window.handleBrajdhamSadhanaSubmit = async function(e) {
+      e.preventDefault();
+      var user = window.brajdhamHub.getCurrentUser();
+      await window.brajdhamHub.saveSadhanaEntry({
+        name: document.getElementById('sad-name').value,
+        email: user ? user.email : '',
+        date: document.getElementById('sad-date').value,
+        wakeUpTime: document.getElementById('sad-wakeup').value,
+        japaRounds: document.getElementById('sad-rounds').value,
+        readingMinutes: document.getElementById('sad-reading').value,
+        hearingMinutes: document.getElementById('sad-hearing').value,
+        bookName: document.getElementById('sad-book').value,
+        mangalaAarti: document.getElementById('sad-mangala').checked,
+        morningProgram: document.getElementById('sad-morning').checked,
+        sevaNotes: document.getElementById('sad-seva').value
+      });
+      renderSadhanaAndProgress();
+      renderAnnualStats(window.brajdhamHub.activeReportYear);
+      if (window.showToast) window.showToast('Sadhana Card saved & synced!', 'success');
+    };
+
+    window.handleBrajdhamProgressSubmit = async function(e) {
+      e.preventDefault();
+      var qs = getActiveConfigQuestions();
+      for (var i = 0; i < qs.length; i++) {
+        var fName = qs[i].field || qs[i].id;
+        if (!hasCheckedScoreVal(fName)) {
+          var box = document.querySelector('.bd-score-pills[data-score-field="' + fName + '"]');
+          var qBlock = box ? box.closest('.bd-q-block') : null;
+          if (qBlock) {
+            qBlock.style.borderColor = '#ef4444';
+            qBlock.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          if (window.showToast) {
+            window.showToast('Please select a score for "' + qs[i].title + '" before submitting.', 'error');
+          }
+          return false;
+        }
+      }
+
+      var user = window.brajdhamHub.getCurrentUser();
+      var sel = document.getElementById('prog-name-select');
+      var custom = document.getElementById('prog-name-custom');
+      var seekerName = sel ? sel.value : 'Vikas';
+      if (seekerName === '__custom__') {
+        seekerName = custom && custom.value.trim() ? custom.value.trim() : 'Devoted Seeker';
+      }
+
+      var catRadio = document.querySelector('input[name="prog-category"]:checked');
+      var categoryVal = catRadio ? catRadio.value : 'Boys';
+
+      var scoresObj = {};
+      qs.forEach(function(q) {
+        var fName = q.field || q.id;
+        scoresObj[fName] = getCheckedScoreVal(fName);
+      });
+      var maxMarks = getActiveMaxMarks();
+
+      var saved = await window.brajdhamHub.saveProgressEntry({
+        name: seekerName,
+        email: user ? user.email : '',
+        category: categoryVal,
+        dateTime: document.getElementById('prog-datetime').value,
+        scores: scoresObj,
+        maxScore: maxMarks
+      });
+
+      renderSadhanaAndProgress();
+      renderAnnualStats(window.brajdhamHub.activeReportYear);
+      window.resetProgressScorePills();
+      if (window.showToast) {
+        window.showToast('Hare Krishna! Progress Card saved (' + saved.totalScore + '/' + (saved.maxScore || maxMarks) + ' Marks)', 'success');
+      }
+      if ('Notification' in window && Notification.permission === 'default') {
+        try { window.enable9PmMobileAlerts(); } catch (err) {}
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', async function() {
+      var todayStr = new Date().toISOString().split('T')[0];
+      var sadDate = document.getElementById('sad-date');
+      if (sadDate) sadDate.value = todayStr;
+      window.setProgressDateTimeNow();
+
+      var user = window.brajdhamHub.getCurrentUser();
+      if (user) {
+        var sn = document.getElementById('sad-name');
+        if (sn && !sn.value) sn.value = user.name || '';
+      }
+
+      window.renderProgressFormFromConfig();
+
+      var hash = (window.location.hash || '').toLowerCase();
+      if (hash.includes('progress')) window.switchBrajdhamTab('progress');
+      else if (hash.includes('report')) window.switchBrajdhamTab('reports');
+      else if (hash.includes('portal') || hash.includes('community') || hash.includes('hub')) window.switchBrajdhamTab('portals');
+
+      await window.brajdhamHub.loadAllData();
+      window.renderProgressFormFromConfig();
+      renderSadhanaAndProgress();
+      if (typeof window.renderWeeklyLeaderboard === 'function') window.renderWeeklyLeaderboard();
+      renderAnnualStats('2026');
+      renderAllPortals();
+      if (typeof window.switchHubModule === 'function') window.switchHubModule('overview');
+    });
+  </script>
+</body>
+</html>
+

@@ -644,8 +644,7 @@ window.copyFullMeetingInvite = function() {
     `3. Establishing a deep, lasting connection in humility\n\n` +
     `📅 *Days:* Monday to Friday (Ongoing)\n` +
     `⏰ *Time:* 8:30 PM – 9:00 PM (IST)\n` +
-    `🌐 *Platform:* Online via Zoom & YouTube Live\n` +
-    `🔴 *YouTube Live:* https://www.youtube.com/channel/UCFBbjmun7ECGHfGcsYEkLOg/live\n` +
+    `🌐 *Platform:* Online via Zoom\n` +
     `🔗 *ज़ूम लिंक (Zoom Link):* https://us06web.zoom.us/j/83810145066?pwd=bbbFLOAxyBxK4DSGJtNmhiHCadCBB6q7.1\n` +
     `🆔 *Meeting ID:* 838 1014 5066\n` +
     `🔑 *Passcode:* 399432\n\n` +
@@ -658,8 +657,8 @@ window.copyFullMeetingInvite = function() {
 window.shareClassDetails = function() {
   const shareData = {
     title: 'Harinama Chintamani Daily Class',
-    text: `Join the daily sacred class on 'Harinama Chintamani' by Śrīla Bhaktivinoda Ṭhākura, organized by Brajdhan Bhakti Centre with speaker HG Vraj Kishor Das. Mon to Fri, 8:30 PM - 9:00 PM IST on Zoom & YouTube Live! Watch: https://www.youtube.com/channel/UCFBbjmun7ECGHfGcsYEkLOg/live`,
-    url: 'https://www.youtube.com/channel/UCFBbjmun7ECGHfGcsYEkLOg/live'
+    text: `Join the daily sacred class on 'Harinama Chintamani' by Śrīla Bhaktivinoda Ṭhākura, organized by Brajdhan Bhakti Centre with speaker HG Vraj Kishor Das. Mon to Fri, 8:30 PM - 9:00 PM IST on Zoom!`,
+    url: 'https://us06web.zoom.us/j/83810145066?pwd=bbbFLOAxyBxK4DSGJtNmhiHCadCBB6q7.1'
   };
 
   if (navigator.share) {
@@ -684,8 +683,8 @@ DTSTART;TZID=Asia/Kolkata:20261102T203000
 DTEND;TZID=Asia/Kolkata:20261102T210000
 RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR
 SUMMARY:Harinama Chintamani Daily Class - HG Vraj Kishor Das
-DESCRIPTION:Organizer: Brajdhan Bhakti Centre\\nBook: Harinama Chintamani by Śrīla Bhaktivinoda Ṭhākura\\nSpeaker: HG Vraj Kishor Das\\nDiscussion: Experience the power\\, practice\\, and ultimate perfection of the Lord's Holy Name.\\nYouTube Live: https://www.youtube.com/channel/UCFBbjmun7ECGHfGcsYEkLOg/live\\nZoom Link: https://us06web.zoom.us/j/83810145066?pwd=bbbFLOAxyBxK4DSGJtNmhiHCadCBB6q7.1\\nMeeting ID: 838 1014 5066\\nPasscode: 399432
-LOCATION:https://www.youtube.com/channel/UCFBbjmun7ECGHfGcsYEkLOg/live
+DESCRIPTION:Organizer: Brajdhan Bhakti Centre\\nBook: Harinama Chintamani by Śrīla Bhaktivinoda Ṭhākura\\nSpeaker: HG Vraj Kishor Das\\nDiscussion: Experience the power\\, practice\\, and ultimate perfection of the Lord's Holy Name.\\nZoom Link: https://us06web.zoom.us/j/83810145066?pwd=bbbFLOAxyBxK4DSGJtNmhiHCadCBB6q7.1\\nMeeting ID: 838 1014 5066\\nPasscode: 399432
+LOCATION:https://us06web.zoom.us/j/83810145066?pwd=bbbFLOAxyBxK4DSGJtNmhiHCadCBB6q7.1
 STATUS:CONFIRMED
 BEGIN:VALARM
 TRIGGER:-PT15M
@@ -790,7 +789,7 @@ window.loadLiveClassNotice = async function() {
       const msg = document.getElementById('urgent-msg-text');
       if (badge) {
         badge.textContent = isTodayLive 
-          ? "🟢 TODAY'S LIVE CLASS • आज लाइव क्लास है!" 
+          ? "🟢 TODAY'S LIVE CLASS" 
           : (isCancelled ? '⚠️ CLASS CANCELLED TODAY' : '📢 SCHEDULE UPDATE');
       }
       if (msg) {
@@ -997,9 +996,9 @@ window.loadNotifications = async function() {
       {
         id: 'notif-1793613615273',
         type: 'class',
-        badge: '🟢 आज लाइव क्लास है',
-        title: "🟢 आज शाम 8:30 बजे Live Class है!",
-        message: "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live class hogi. Class page par jaane ke liye click karein.",
+        badge: "🟢 TODAY'S LIVE CLASS",
+        title: "🟢 Live Class Today at 8:30 PM IST!",
+        message: "Dear Devotees, today's 'Harinama Chintamani' live class with HG Vraj Kishor Das will be held at 8:30 PM IST. Click to join.",
         link: "index.html#harinama-chintamani",
         time: "Just Now",
         showPopup: true,
@@ -1010,7 +1009,7 @@ window.loadNotifications = async function() {
         type: 'video',
         badge: 'NEW VIDEO',
         title: "Harinama Chintamani Class Uploaded",
-        message: "HG Vraj Kishor Das ji ka naya live class video YouTube par uplabdh hai. Dekhne ke liye click karein.",
+        message: "New discourse video with HG Vraj Kishor Das is now available in the Discourse Library. Click to watch.",
         link: "index.html#discourses",
         time: "Just Now",
         read: true
@@ -1020,7 +1019,7 @@ window.loadNotifications = async function() {
         type: 'quiz',
         badge: 'NEW QUIZ',
         title: "Daily Vedic Wisdom Quiz Live!",
-        message: "Ramayana evam Indian Knowledge System (IKS) par aadharit aaj ka naya quiz live hai. Apne gyan ki pariksha karein.",
+        message: "Today's quiz on Ramayana and Indian Knowledge System (IKS) is live. Test your spiritual knowledge now.",
         link: "quiz.html",
         time: "Today",
         read: true
@@ -1117,8 +1116,8 @@ window.renderNotifications = function() {
             <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
               <span class="notif-type-tag tag-${n.type || 'general'}">${n.badge || n.type || 'NOTICE'}</span>
               ${isRead 
-                ? '<span class="notif-status-pill status-seen">✓ देखा गया (Seen)</span>' 
-                : '<span class="notif-status-pill status-unread">● अभी देखा नहीं (New)</span>'
+                ? '<span class="notif-status-pill status-seen">✓ Seen</span>' 
+                : '<span class="notif-status-pill status-unread">● New</span>'
               }
             </div>
             <span class="notif-time">${n.time || 'Recently'}</span>
@@ -1127,7 +1126,7 @@ window.renderNotifications = function() {
           <p class="notif-desc" style="${isRead ? 'color: #9ca3af;' : 'color: #fed7aa;'}">${n.message || ''}</p>
           <div style="display: flex; justify-content: flex-end; margin-top: 0.35rem;">
             <span style="font-size: 0.72rem; color: ${isRead ? 'var(--text-muted)' : 'var(--gold-light)'}; font-weight: 600;">
-              ${isRead ? 'खोलें (Open) →' : '👉 अभी देखें (Open New) →'}
+              ${isRead ? 'Open →' : 'Open New →'}
             </span>
           </div>
         </div>
@@ -1260,8 +1259,8 @@ window.renderScreenNotificationPopup = function(notif) {
   }
 
   const isClass = notif.type === 'class';
-  const badgeText = notif.badge || (isClass ? '🟢 आज लाइव क्लास है' : '🔔 NEW UPDATE');
-  const actionText = isClass ? 'क्लास पेज पर जाएँ (Open Class) →' : 'देखें (View Now) →';
+  const badgeText = notif.badge || (isClass ? "🟢 TODAY'S LIVE CLASS" : '🔔 NEW UPDATE');
+  const actionText = isClass ? 'Open Class Page →' : 'View Now →';
   const link = window.resolveSafeNotificationLink(notif);
   const icon = isClass ? '🛕' : (notif.type === 'video' ? '📹' : (notif.type === 'quiz' ? '🏆' : '🌸'));
 
@@ -1378,3 +1377,201 @@ window.addEventListener('storage', (e) => {
     window.loadLiveClassNotice();
   }
 });
+
+// ============================================================================
+// Daily 9:00 PM Progress Card Mobile & Screen Reminder System
+// ============================================================================
+(function initDaily9PmProgressReminder() {
+  function getTodayKeyDate() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+
+  // Register Service Worker for Mobile OS Push Popups
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  window.sendMobileProgressNotification = async function(title, body) {
+    const msgTitle = title || '⏰ 9:00 PM Daily Progress Card Reminder';
+    const msgBody = body || 'Hare Krishna! 🙏 It is 9:00 PM — please fill out your daily Brajdham Progress Card.';
+
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg && reg.active) {
+          reg.active.postMessage({
+            type: 'SHOW_PROGRESS_REMINDER',
+            title: msgTitle,
+            body: msgBody
+          });
+          return;
+        }
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(msgTitle, {
+            body: msgBody,
+            icon: '/assets/images/logo.png',
+            tag: 'gg-9pm-progress-reminder',
+            renotify: true,
+            vibrate: [200, 100, 200]
+          });
+          return;
+        }
+      }
+      new Notification(msgTitle, { body: msgBody, icon: '/assets/images/logo.png' });
+    } catch (e) {}
+  };
+
+  window.dismiss9PmReminderModal = function(markSnooze) {
+    const el = document.getElementById('gg-9pm-progress-modal');
+    if (el) el.remove();
+    if (markSnooze) {
+      try {
+        localStorage.setItem('gg_9pm_dismissed_' + getTodayKeyDate(), 'true');
+      } catch (e) {}
+    }
+  };
+
+  let cachedReminderCfg = {
+    enabled: true,
+    hour: 21,
+    minute: 0,
+    title: "Fill Today's Progress Card",
+    message: "Hare Krishna! It is 9:00 PM — time to fill out your daily Brajdham Progress Card. Record your Japa rounds, reading, and morning program now."
+  };
+
+  async function refreshReminderConfig() {
+    try {
+      const res = await fetch('/api/brajdham/form-config?v=' + Date.now());
+      if (res.ok) {
+        const cfg = await res.json();
+        if (cfg && cfg.reminder) {
+          cachedReminderCfg = { ...cachedReminderCfg, ...cfg.reminder };
+        }
+      }
+    } catch (e) {}
+  }
+
+  window.trigger9PmReminderPopup = function(isManualTest = false) {
+    const existing = document.getElementById('gg-9pm-progress-modal');
+    if (existing) existing.remove();
+
+    const todayStr = getTodayKeyDate();
+    if (!isManualTest) {
+      try {
+        localStorage.setItem('gg_9pm_shown_' + todayStr, 'true');
+      } catch (e) {}
+    }
+
+    const rCfg = cachedReminderCfg;
+    const hrDisp = String(rCfg.hour).padStart(2, '0');
+    const minDisp = String(rCfg.minute).padStart(2, '0');
+    const needsMobilePerm = ('Notification' in window && Notification.permission === 'default');
+
+    const modal = document.createElement('div');
+    modal.id = 'gg-9pm-progress-modal';
+    modal.style.cssText = [
+      'position: fixed',
+      'inset: 0',
+      'z-index: 999999',
+      'display: flex',
+      'align-items: center',
+      'justify-content: center',
+      'padding: 1rem',
+      'background: rgba(5, 2, 1, 0.78)',
+      'backdrop-filter: blur(8px)',
+      '-webkit-backdrop-filter: blur(8px)'
+    ].join(';');
+
+    modal.innerHTML = `
+      <div style="width: 100%; max-width: 410px; background: linear-gradient(145deg, rgba(35, 13, 5, 0.98), rgba(14, 5, 2, 0.99)); border: 1.5px solid #f59e0b; border-radius: 22px; padding: 1.6rem 1.35rem; text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.9), 0 0 35px rgba(245,158,11,0.35); position: relative;">
+        <button type="button" onclick="window.dismiss9PmReminderModal(true)" aria-label="Close" style="position: absolute; top: 0.85rem; right: 0.95rem; background: rgba(255,255,255,0.08); border: none; color: #fde68a; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 0.95rem;">✕</button>
+        <div style="font-size: 2.5rem; margin-bottom: 0.45rem;">⏰</div>
+        <div style="font-size: 0.76rem; color: #fbbf24; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.3rem;">
+          Daily Reminder (${hrDisp}:${minDisp})
+        </div>
+        <h3 style="font-family: var(--font-serif, Georgia, serif); color: #fff; font-size: 1.35rem; margin: 0 0 0.55rem;">
+          ${rCfg.title || "Fill Today's Progress Card"}
+        </h3>
+        <p style="color: #e2e8f0; font-size: 0.88rem; line-height: 1.55; margin: 0 0 1.25rem;">
+          ${rCfg.message || ''}
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+          <a href="brajdham.html#progress-card" onclick="window.dismiss9PmReminderModal(false)" class="btn btn-primary" style="width: 100%; justify-content: center; font-weight: 700; padding: 0.8rem 1rem;">
+            📈 Fill Progress Card Now →
+          </a>
+          ${needsMobilePerm ? `
+            <button type="button" onclick="if(window.enable9PmMobileAlerts){window.enable9PmMobileAlerts();}else if('Notification' in window){Notification.requestPermission();}" class="btn btn-outline btn-sm" style="width: 100%; justify-content: center; color: #fde68a;">
+              📱 Allow Mobile Popup Notifications
+            </button>
+          ` : ''}
+          <button type="button" onclick="window.dismiss9PmReminderModal(true)" style="background: transparent; border: none; color: #94a3b8; font-size: 0.82rem; padding: 0.4rem; cursor: pointer;">
+            Later / Already Filled Today
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    window.sendMobileProgressNotification(rCfg.title, rCfg.message);
+  };
+
+  async function check9PmReminderCondition() {
+    await refreshReminderConfig();
+    if (cachedReminderCfg.enabled === false) return;
+
+    const now = new Date();
+    const targetMins = (Number(cachedReminderCfg.hour) || 21) * 60 + (Number(cachedReminderCfg.minute) || 0);
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    if (nowMins < targetMins) return;
+
+    const todayStr = getTodayKeyDate();
+    try {
+      if (localStorage.getItem('gg_progress_filled_' + todayStr) === 'true') return;
+      if (localStorage.getItem('gg_9pm_dismissed_' + todayStr) === 'true') return;
+      if (localStorage.getItem('gg_9pm_shown_' + todayStr) === 'true') return;
+    } catch (e) {}
+
+    // Double-check server records so already-submitted users aren't reminded
+    try {
+      const res = await fetch('/api/brajdham/records?v=' + Date.now());
+      if (res.ok) {
+        const rec = await res.json();
+        const currUser = window.authManager && typeof window.authManager.getCurrentUser === 'function'
+          ? window.authManager.getCurrentUser() : null;
+        const currEmail = currUser && currUser.email ? currUser.email.toLowerCase() : '';
+        const filledServer = Array.isArray(rec.progressEntries) && rec.progressEntries.some(p => {
+          const sameDay = (p.date || '').startsWith(todayStr);
+          if (!sameDay) return false;
+          return !currEmail || !p.email || p.email.toLowerCase() === currEmail;
+        });
+        if (filledServer) {
+          try { localStorage.setItem('gg_progress_filled_' + todayStr, 'true'); } catch (e) {}
+          return;
+        }
+      }
+    } catch (e) {}
+
+    window.trigger9PmReminderPopup(false);
+  }
+
+  function scheduleExact9PmTimeout() {
+    const now = new Date();
+    const target9pm = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 21, 0, 2, 0);
+    const diff = target9pm.getTime() - now.getTime();
+    if (diff > 0 && diff < 86400000) {
+      setTimeout(() => {
+        check9PmReminderCondition();
+      }, diff);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(check9PmReminderCondition, 2500);
+    scheduleExact9PmTimeout();
+    setInterval(check9PmReminderCondition, 60000);
+  });
+})();

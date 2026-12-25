@@ -1,0 +1,37 @@
+{
+    "sadhanaEntries":  [
+                           {
+                               "id":  "sad-1796912233735",
+                               "name":  "Vikas",
+                               "email":  "vs0371223@gmail.com",
+                               "date":  "2026-12-10",
+                               "wakeUpTime":  "04:15",
+                               "japaRounds":  16,
+                               "mangalaAarti":  true,
+                               "morningProgram":  true,
+                               "readingMinutes":  30,
+                               "hearingMinutes":  30,
+                               "bookName":  "Harinama Chintamani / Bhagavad Gita",
+                               "sevaNotes":  "",
+                               "savedAt":  "2026-12-10T19:47:13Z"
+                           },
+                           {
+                               "id":  "sad-1796912057736",
+                               "name":  "Vikas",
+                               "email":  "vs0371223@gmail.com",
+                               "date":  "2026-12-10",
+                               "wakeUpTime":  "04:15",
+                               "japaRounds":  16,
+                               "mangalaAarti":  true,
+                               "morningProgram":  true,
+                               "readingMinutes":  30,
+                               "hearingMinutes":  30,
+                               "bookName":  "Harinama Chintamani / Bhagavad Gita",
+                               "sevaNotes":  "",
+                               "savedAt":  "2026-12-10T19:44:17Z"
+                           }
+                       ],
+    "progressEntries":  [
+
+                        ]
+}

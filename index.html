@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -7,7 +7,8 @@
   <title>Guhya Gyan Foundation — Indian Knowledge System (IKS) & Sacred Wisdom</title>
   <meta name="description"
     content="Guhya Gyan Foundation is a not-for-profit NGO involved in activities related to the Indian Knowledge System (IKS), including Ramayana awareness programs, book publications, Kirtan jamming, and online & offline educational & value-based programs.">
-  <link rel="stylesheet" href="css/style.css?v=12.0">
+  <link rel="stylesheet" href="css/style.css?v=13.0">
+  <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="assets/images/logo.png">
 </head>
 
@@ -61,7 +62,7 @@
           if (norm) norm.style.display = 'none';
           if (badge) {
             badge.textContent = isTodayLive 
-              ? "🟢 TODAY'S LIVE CLASS • आज लाइव क्लास है!" 
+              ? "🟢 TODAY'S LIVE CLASS" 
               : (n.status === 'cancelled' ? '⚠️ CLASS CANCELLED TODAY' : '📢 SCHEDULE UPDATE');
           }
           if (msg) {
@@ -104,7 +105,7 @@
           <span class="announcement-live-tag"><span class="beacon-circle"></span> ONGOING DAILY LIVE CLASS</span>
           <span class="announcement-text">
             <strong>Brajdhan Bhakti Centre:</strong> <em>'Harinama Chintamani'</em> by Śrīla Bhaktivinoda Ṭhākura •
-            Mon–Fri 8:30 PM IST (Zoom & YouTube Live) • Speaker: HG Vraj Kishor Das
+            Mon–Fri 8:30 PM IST (Zoom Live Class) • Speaker: HG Vraj Kishor Das
           </span>
         </div>
         <a href="#harinama-chintamani" class="announcement-action-btn">
@@ -138,7 +139,7 @@
             </a>
             <ul class="dropdown-menu" aria-label="About Submenu">
               <li><a href="about-the-speaker.html" class="dropdown-item">About the Speaker</a></li>
-              <li><a href="about-the-speaker.html#speaker-initiatives" class="dropdown-item">Brajdhan Bhakti Centre</a>
+              <li><a href="brajdham.html" class="dropdown-item" style="color: var(--gold-light); font-weight: 700;">🛕 Brajdham Bhakti Centre</a>
               </li>
               <li><a href="about-the-speaker.html#speaker-bio" class="dropdown-item">Guhya Gyan Foundation (NGO)</a>
               </li>
@@ -175,6 +176,8 @@
               <li><a href="#discourses" class="dropdown-item">Discourses & Katha Library</a></li>
               <li><a href="#sutra-oracle" class="dropdown-item">Daily Sutra Oracle (Maha-Mantra)</a></li>
               <li><a href="#interactive-sadhana" class="dropdown-item">Sadhana Studio (432Hz Sound)</a></li>
+              <li><a href="brajdham.html#sadhana-card" class="dropdown-item" style="color: var(--gold-light); font-weight: 600;">📿 Sadhana Card &amp; Progress</a></li>
+              <li><a href="brajdham.html#annual-report" class="dropdown-item">📊 Brajdham Annual Reports</a></li>
             </ul>
           </li>
 
@@ -250,7 +253,7 @@
             <!-- Notification Filter Tabs -->
             <div class="notif-filter-tabs">
               <button class="notif-filter-btn active" data-filter="all" onclick="window.filterNotifications('all', event)">All (<span id="notif-total-num">3</span>)</button>
-              <button class="notif-filter-btn" data-filter="unread" onclick="window.filterNotifications('unread', event)">⚡ Unread (नया)</button>
+              <button class="notif-filter-btn" data-filter="unread" onclick="window.filterNotifications('unread', event)">⚡ Unread (New)</button>
               <button class="notif-filter-btn" data-filter="class" onclick="window.filterNotifications('class', event)">🛕 Classes</button>
               <button class="notif-filter-btn" data-filter="video" onclick="window.filterNotifications('video', event)">📹 Videos</button>
               <button class="notif-filter-btn" data-filter="quiz" onclick="window.filterNotifications('quiz', event)">🧩 Quizzes</button>
@@ -552,9 +555,9 @@
               <span class="live-beacon-pulse"></span>
               <span id="live-status-badge-text">Ongoing Class • Mon to Fri</span>
             </div>
-            <div class="class-pill pill-platform" title="Live Broadcast on Zoom & YouTube">
+            <div class="class-pill pill-platform" title="Live Class on Zoom">
               <span class="pill-icon">📹</span>
-              <span>Zoom & YouTube Live</span>
+              <span>Zoom Live Class</span>
             </div>
           </div>
 
@@ -640,8 +643,8 @@
             </div>
             <div class="meta-card">
               <span class="meta-label">🌐 Mode</span>
-              <span class="meta-val">Zoom & YouTube</span>
-              <span class="meta-sub">Daily Live Broadcast (8:30 PM)</span>
+              <span class="meta-val">Zoom Online</span>
+              <span class="meta-sub">Daily Live Class (8:30 PM)</span>
             </div>
           </div>
 
@@ -672,14 +675,6 @@
               </svg>
               <span>🔗 Join Live Zoom Class</span>
             </a>
-            <a href="https://www.youtube.com/channel/UCFBbjmun7ECGHfGcsYEkLOg/live" target="_blank"
-              rel="noopener noreferrer" class="btn btn-youtube-live btn-lg" id="btn-watch-youtube-live">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path
-                  d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-              </svg>
-              <span>🔴 Watch on YouTube Live</span>
-            </a>
             <button class="btn btn-outline btn-lg" onclick="window.openZoomModal()" id="btn-zoom-details"
               title="View Meeting ID & Passcode">
               <span>Zoom Details & ID 📋</span>
@@ -708,46 +703,6 @@
 
         </div>
 
-      </div>
-
-      <!-- YouTube Live Stream Player Showcase Box -->
-      <div class="youtube-live-showcase-box" id="youtube-live-player-section">
-        <div class="youtube-showcase-header">
-          <div class="youtube-header-title-wrap">
-            <span class="youtube-live-tag"><span class="beacon-circle"></span> YOUTUBE LIVE BROADCAST</span>
-            <h4 class="youtube-main-title">Watch 'Harinama Chintamani' Live Stream</h4>
-            <span class="youtube-sub-title">Speaker: <strong>HG Vraj Kishor Das</strong> • Organizer: <strong>Brajdhan
-                Bhakti Centre</strong> • Mon–Fri (8:30 PM – 9:00 PM IST)</span>
-          </div>
-          <div class="youtube-header-actions">
-            <a href="https://www.youtube.com/channel/UCFBbjmun7ECGHfGcsYEkLOg/live" target="_blank"
-              rel="noopener noreferrer" class="btn btn-outline btn-sm">
-              <span>Open on YouTube ↗</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- 16:9 Responsive Embedded YouTube Live Stream Player -->
-        <div class="youtube-player-frame">
-          <iframe src="https://www.youtube.com/embed/live_stream?channel=UCFBbjmun7ECGHfGcsYEkLOg"
-            title="Harinama Chintamani Daily Live Stream - Brajdhan Bhakti Centre"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowfullscreen>
-          </iframe>
-        </div>
-
-        <div class="youtube-showcase-footer">
-          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-            <span>🔴 <strong>Auto-Stream Active:</strong> Jab bhi channel par live streaming shuru hogi, stream yahan
-              automatically play hogi.</span>
-          </div>
-          <div class="youtube-footer-actions">
-            <a href="https://www.youtube.com/channel/UCFBbjmun7ECGHfGcsYEkLOg?sub_confirmation=1" target="_blank"
-              rel="noopener noreferrer" class="btn btn-ghost btn-sm" style="color: #fca5a5;">
-              <span>🔔 Subscribe to Channel</span>
-            </a>
-          </div>
-        </div>
       </div>
     </div>
   </section>
@@ -1113,6 +1068,66 @@
     </div>
   </section>
 
+  <!-- Brajdham Bhakti Centre Integrated Portal Section (Sadhana, Progress & Annual Reports) -->
+  <section class="section-padding" id="brajdham-hub">
+    <div class="container">
+      <div class="section-header text-center">
+        <div class="sanskrit-subtitle">Brajdham Bhakti Centre • ISKCON Aligarh &amp; Guhya Gyan</div>
+        <h2 class="section-title">Brajdham <span class="gold-gradient-text">Sadhana, Progress &amp; Reports</span></h2>
+        <p class="section-desc">
+          Integrated directly from <strong>Brajdham Bhakti Centre</strong> — log your daily Sadhana Card, review your Monthly Progress Card, and explore Yearly Annual Reports (2022–2026) inside Guhya Gyan.
+        </p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+        <!-- Card 1: Sadhana Card -->
+        <div class="sacred-card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
+          <div>
+            <div style="font-size: 2rem; margin-bottom: 0.6rem;">📿</div>
+            <h3 class="font-cinzel" style="font-size: 1.25rem; color: #fff; margin-bottom: 0.4rem;">Daily Sadhana Card</h3>
+            <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.55; margin: 0;">
+              Track daily Hare Krishna Japa rounds, Mangala Aarti attendance, wake-up time, and Bhagavad Gita / Harinama Chintamani reading — with direct sync to Brajdham's official form &amp; sheet.
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+            <a href="brajdham.html#sadhana-card" class="btn btn-primary btn-sm" style="flex: 1; justify-content: center;">Open Sadhana Card &rarr;</a>
+            <a href="sanctuary.html" class="btn btn-outline btn-sm">My Sanctuary</a>
+          </div>
+        </div>
+
+        <!-- Card 2: Progress Card -->
+        <div class="sacred-card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
+          <div>
+            <div style="font-size: 2rem; margin-bottom: 0.6rem;">📈</div>
+            <h3 class="font-cinzel" style="font-size: 1.25rem; color: #fff; margin-bottom: 0.4rem;">Monthly Progress Card</h3>
+            <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.55; margin: 0;">
+              Monitor your average daily rounds, morning program consistency, book distribution, and seva hours with visual charts and live Brajdham Progress Sheets.
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+            <a href="brajdham.html#progress-card" class="btn btn-primary btn-sm" style="flex: 1; justify-content: center;">View Progress Card &rarr;</a>
+            <a href="brajdham.html#brajdham-community-hub" class="btn btn-outline btn-sm">Community Hub</a>
+          </div>
+        </div>
+
+        <!-- Card 3: Annual Reports -->
+        <div class="sacred-card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
+          <div>
+            <div style="font-size: 2rem; margin-bottom: 0.6rem;">📊</div>
+            <h3 class="font-cinzel" style="font-size: 1.25rem; color: #fff; margin-bottom: 0.4rem;">Annual Reports (2022–2026)</h3>
+            <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.55; margin: 0;">
+              Inspect live community metrics, yearly spiritual milestones, Morning Program reports, Recognition Board, Certificates, and Brajdham Magazine.
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+            <a href="brajdham.html#annual-report" class="btn btn-primary btn-sm" style="flex: 1; justify-content: center;">Explore Reports &rarr;</a>
+            <a href="brajdham.html#all-portals" class="btn btn-outline btn-sm">All 18 Portals</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Himalayan Sanctuary Scripture Archive -->
   <section class="section-padding">
     <div class="container feature-split" style="direction: rtl;">
@@ -1318,6 +1333,7 @@
             <li><a href="login.html">Sanctum Login</a></li>
             <li><a href="register.html">Initiation Registration</a></li>
             <li><a href="sanctuary.html">Sadhana Tracker</a></li>
+            <li><a href="brajdham.html">Brajdham Sadhana &amp; Reports</a></li>
             <li><a href="admin.html" style="opacity: 0.6; font-size: 0.8rem;" title="Restricted Admin Login">Admin Portal 🔒</a></li>
             <li><a href="javascript:void(0)"
                 onclick="window.authManager.loginDemo(); window.showToast('Demo Seeker Ananda Giri awakened!', 'success'); setTimeout(()=>window.location.href='sanctuary.html', 800);">Quick
@@ -1354,7 +1370,7 @@
   <script src="js/auth.js?v=12.0"></script>
   <script src="js/sound.js?v=11.0"></script>
   <script src="js/discourses.js?v=11.0"></script>
-  <script src="js/main.js?v=11.0"></script>
+  <script src="js/main.js?v=14.0"></script>
   <script src="js/spiritual-3d.js?v=6.1"></script>
 </body>
 

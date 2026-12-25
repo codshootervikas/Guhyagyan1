@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -20,7 +20,7 @@
 
   <!-- Styles -->
   <link rel="stylesheet" href="css/style.css?v=12.0">
-  <link rel="stylesheet" href="css/admin.css?v=5.7">
+  <link rel="stylesheet" href="css/admin.css?v=7.0">
 
   <!-- Early Admin Authentication Check (Prevents Unauthorized Flash of Content) -->
   <script>
@@ -50,7 +50,9 @@
         seekers: document.getElementById('admin-seekers-panel'),
         discourses: document.getElementById('admin-discourse-panel'),
         quizzes: document.getElementById('admin-quiz-panel'),
-        broadcast: document.getElementById('admin-broadcast-panel')
+        broadcast: document.getElementById('admin-broadcast-panel'),
+        permissions: document.getElementById('admin-permissions-panel'),
+        brajdham: document.getElementById('admin-brajdham-panel')
       };
       if (tabName === 'all') {
         Object.values(panels).forEach(function(p) {
@@ -109,11 +111,56 @@
       if (inp) {
         var isPass = inp.type === 'password';
         inp.type = isPass ? 'text' : 'password';
-        if (btn) btn.textContent = isPass ? '🙈' : '👁️';
+        if (btn) btn.innerHTML = isPass ? '&#128584;' : '&#128065;';
       }
     };
 
-    window.handleAdminLogin = function(e) {
+    window.toggleAdminAccountPasswordVisibility = function() {
+      var inp = document.getElementById('admin-login-password');
+      var btn = document.getElementById('admin-toggle-acc-pwd-btn');
+      if (inp) {
+        var isPass = inp.type === 'password';
+        inp.type = isPass ? 'text' : 'password';
+        if (btn) btn.innerHTML = isPass ? '&#128584;' : '&#128065;';
+      }
+    };
+
+    window.openAdminForgotPassword = function(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      var emailInp = document.getElementById('admin-login-email');
+      var emailVal = emailInp ? emailInp.value.trim() : '';
+      var targetUrl = emailVal
+        ? ('forgot-password.html?email=' + encodeURIComponent(emailVal))
+        : 'forgot-password.html';
+      window.location.href = targetUrl;
+    };
+
+    window.switchGateTab = function(mode) {
+      var tabPass = document.getElementById('gate-tab-passcode');
+      var tabEmail = document.getElementById('gate-tab-email');
+      var formPass = document.getElementById('admin-gate-passcode-form');
+      var formEmail = document.getElementById('admin-gate-email-form');
+      var err = document.getElementById('admin-gate-error');
+      if (err) err.style.display = 'none';
+
+      if (mode === 'email') {
+        if (tabPass) tabPass.classList.remove('active');
+        if (tabEmail) tabEmail.classList.add('active');
+        if (formPass) formPass.style.display = 'none';
+        if (formEmail) formEmail.style.display = 'block';
+        var emailInp = document.getElementById('admin-login-email');
+        if (emailInp) emailInp.focus();
+      } else {
+        if (tabPass) tabPass.classList.add('active');
+        if (tabEmail) tabEmail.classList.remove('active');
+        if (formPass) formPass.style.display = 'block';
+        if (formEmail) formEmail.style.display = 'none';
+        var passInp = document.getElementById('admin-passcode-input');
+        if (passInp) passInp.focus();
+      }
+    };
+
+    window.handleAdminPasscodeLogin = function(e) {
       if (e && e.preventDefault) e.preventDefault();
       var input = document.getElementById('admin-passcode-input');
       var rememberCheckbox = document.getElementById('admin-remember-device');
@@ -123,46 +170,25 @@
       if (window.adminDashboard && typeof window.adminDashboard.loginAdmin === 'function') {
         return window.adminDashboard.loginAdmin(code, remember);
       }
-
-      var customPass = '';
-      try { customPass = (localStorage.getItem('guhyagyan_custom_admin_passcode') || '').trim(); } catch(err) {}
-
-      var isAccepted = code && (
-        code === 'guhya2026' ||
-        code === 'Vikas@123' ||
-        code.toLowerCase() === 'guhya2026' ||
-        code.toLowerCase() === 'vikas@123' ||
-        code.toLowerCase() === 'vikas123' ||
-        code === 'admin' ||
-        code === 'admin123' ||
-        (customPass && code === customPass)
-      );
-
-      if (isAccepted) {
-        if (remember) {
-          try { localStorage.setItem('guhyagyan_admin_session', 'true'); } catch(err) {}
-        }
-        try { sessionStorage.setItem('guhyagyan_admin_session', 'true'); } catch(err) {}
-
-        var gate = document.getElementById('admin-gate-overlay');
-        var dash = document.getElementById('admin-main-dashboard');
-        var header = document.getElementById('main-header');
-        var blocker = document.getElementById('admin-gate-fouc-blocker');
-        if (blocker) blocker.remove();
-        if (gate) { gate.classList.add('hidden'); gate.style.display = 'none'; }
-        if (dash) dash.style.display = 'block';
-        if (header) header.style.display = '';
-        if (window.showToast) window.showToast('🛡️ व्यवस्थापक प्रमाणीकरण सफल! Master Admin Sanctum Unlocked.', 'success');
-        return true;
-      } else {
-        var errorEl = document.getElementById('admin-gate-error');
-        if (errorEl) {
-          errorEl.style.display = 'block';
-          errorEl.innerHTML = '⚠️ <strong>अमान्य पासकोड!</strong> कृपया सही पासवर्ड दर्ज करें (उदा. guhya2026 या Vikas@123)';
-        }
-        return false;
-      }
+      return false;
     };
+
+    window.handleAdminEmailLogin = function(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      var emailInp = document.getElementById('admin-login-email');
+      var passInp = document.getElementById('admin-login-password');
+      var rememberCheckbox = document.getElementById('admin-remember-device-email');
+      var email = emailInp ? emailInp.value.trim() : '';
+      var password = passInp ? passInp.value.trim() : '';
+      var remember = rememberCheckbox ? rememberCheckbox.checked : true;
+
+      if (window.adminDashboard && typeof window.adminDashboard.loginAdminWithAccount === 'function') {
+        return window.adminDashboard.loginAdminWithAccount(email, password, remember);
+      }
+      return false;
+    };
+
+    window.handleAdminLogin = window.handleAdminPasscodeLogin;
   </script>
 
 </head>
@@ -172,54 +198,108 @@
   <!-- ================= Master Admin Authentication Gate ================= -->
   <div class="admin-gate-overlay" id="admin-gate-overlay">
     <div class="admin-gate-card">
-      <div class="admin-lock-icon">🔒</div>
-      <div class="sanskrit-subtitle" style="justify-content: center; margin-bottom: 0.35rem;">
-        प्रशासनिक सुरक्षा द्वार • Executive Sanctum
+      <div class="admin-lock-icon">&#128274;</div>
+      <div class="sanskrit-subtitle" style="justify-content: center; margin-bottom: 0.25rem; font-size: 0.78rem;">
+        प्रशासनिक सुरक्षा द्वार &bull; Executive Sanctum
       </div>
-      <h2 class="font-cinzel" style="color: #fff; font-size: 1.55rem; margin-bottom: 0.4rem;">
-        Master Admin <span class="gold-gradient-text">Authentication</span>
+      <h2 class="font-cinzel" style="color: #fff; font-size: 1.45rem; margin-bottom: 0.3rem; line-height: 1.25;">
+        Admin Portal <span class="gold-gradient-text">Authentication</span>
       </h2>
-      <p style="color: var(--text-secondary); font-size: 0.86rem; line-height: 1.5; margin-bottom: 1.4rem;">
-        This sanctuary contains confidential seeker profiles, discourses, examination records, and broadcast alerts. Authorized administrators only.
+      <p style="color: var(--text-secondary); font-size: 0.82rem; line-height: 1.45; margin-bottom: 1rem;">
+        यह पोर्टल केवल अधिकृत व्यवस्थापकों के लिए है। अनधिकृत प्रवेश वर्जित है।
       </p>
 
-      <form id="admin-gate-form" onsubmit="window.handleAdminLogin(event)">
-        <div class="form-group" style="text-align: left; margin-bottom: 1.15rem;">
-          <label class="form-label" for="admin-passcode-input" style="font-size: 0.82rem; color: var(--gold-light);">
-            Master Passcode / गुप्त सुरक्षा कुंजी <span class="req">*</span>
+      <!-- Dual Login Switcher Pills (Styled via .gate-mode-btn / .active in css/admin.css) -->
+      <div class="gate-mode-tabs" style="margin-bottom: 1.1rem;">
+        <button type="button" id="gate-tab-passcode" class="gate-mode-btn active" onclick="window.switchGateTab('passcode')">
+          &#128273; Master Passcode
+        </button>
+        <button type="button" id="gate-tab-email" class="gate-mode-btn" onclick="window.switchGateTab('email')">
+          &#128100; Authorized Login
+        </button>
+      </div>
+
+      <!-- Option A: Master Passcode Form -->
+      <form id="admin-gate-passcode-form" onsubmit="window.handleAdminPasscodeLogin(event)">
+        <div class="form-group" style="text-align: left; margin-bottom: 0.9rem;">
+          <label class="form-label" for="admin-passcode-input" style="font-size: 0.8rem; color: var(--gold-light);">
+            Master Security Passcode <span class="req">*</span>
           </label>
           <div style="position: relative;">
             <input type="password" id="admin-passcode-input" class="form-input" placeholder="Enter Master Admin Passcode..." required autofocus style="padding-right: 2.85rem; background: rgba(14, 5, 2, 0.95); font-size: 0.95rem; letter-spacing: 0.08em; border-color: rgba(245, 158, 11, 0.45);">
             <button type="button" id="admin-toggle-pwd-btn" onclick="window.toggleAdminPasswordVisibility()" style="position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.1rem; padding: 0.25rem;" title="Show/Hide Passcode">
-              👁️
+              &#128065;
             </button>
           </div>
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; font-size: 0.82rem;">
-          <label style="display: flex; align-items: center; gap: 0.45rem; color: var(--text-muted); cursor: pointer;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.05rem; font-size: 0.8rem;">
+          <label style="display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted); cursor: pointer;">
             <input type="checkbox" id="admin-remember-device" checked style="accent-color: var(--gold-primary);">
             <span>Remember on this device</span>
           </label>
-          <span style="color: var(--text-muted); font-size: 0.78rem;">Protected Session</span>
+          <a href="forgot-password.html" onclick="window.openAdminForgotPassword(event)" style="color: var(--gold-light); text-decoration: none; font-size: 0.78rem; font-weight: 600;">
+            Forgot Passcode?
+          </a>
         </div>
 
-        <!-- Error Feedback Message -->
-        <div id="admin-gate-error" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.45); border-radius: 10px; padding: 0.65rem 0.85rem; margin-bottom: 1.25rem; font-size: 0.84rem; color: #fca5a5; text-align: left;">
-          ⚠️ <strong>अमान्य पासकोड!</strong> कृपया सही व्यवस्थापक पासवर्ड दर्ज करें।
-        </div>
-
-        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.8rem 1.5rem; font-size: 0.95rem; font-weight: 700;">
-          <span>🔓 Unlock Admin Sanctum</span>
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem 1.4rem; font-size: 0.92rem; font-weight: 700;">
+          <span>&#128275; Unlock Admin Sanctum</span>
         </button>
       </form>
 
-      <div style="margin-top: 1.4rem; border-top: 1px solid rgba(245, 158, 11, 0.15); padding-top: 1.15rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
+      <!-- Option B: Authorized Email & Password Login Form -->
+      <form id="admin-gate-email-form" onsubmit="window.handleAdminEmailLogin(event)" style="display: none;">
+        <div class="form-group" style="text-align: left; margin-bottom: 0.75rem;">
+          <label class="form-label" for="admin-login-email" style="font-size: 0.8rem; color: var(--gold-light);">
+            Authorized Admin Email <span class="req">*</span>
+          </label>
+          <input type="email" id="admin-login-email" class="form-input" placeholder="e.g. your-email@domain.com" style="background: rgba(14, 5, 2, 0.95); font-size: 0.9rem; border-color: rgba(245, 158, 11, 0.45);">
+        </div>
+
+        <div class="form-group" style="text-align: left; margin-bottom: 0.9rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+            <label class="form-label" for="admin-login-password" style="font-size: 0.8rem; color: var(--gold-light); margin-bottom: 0;">
+              Your Password <span class="req">*</span>
+            </label>
+            <a href="forgot-password.html" id="admin-forgot-password-link" onclick="window.openAdminForgotPassword(event)" style="font-size: 0.78rem; color: var(--gold-light); text-decoration: none; font-weight: 600;">
+              Forgot Password?
+            </a>
+          </div>
+          <div style="position: relative;">
+            <input type="password" id="admin-login-password" class="form-input" placeholder="Enter your password..." style="padding-right: 2.85rem; background: rgba(14, 5, 2, 0.95); font-size: 0.9rem; border-color: rgba(245, 158, 11, 0.45);">
+            <button type="button" id="admin-toggle-acc-pwd-btn" onclick="window.toggleAdminAccountPasswordVisibility()" style="position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.1rem; padding: 0.25rem;" title="Show/Hide Password">
+              &#128065;
+            </button>
+          </div>
+          <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.35rem; line-height: 1.4;">
+            &#8505;&#65039; केवल वही व्यक्ति लॉगिन कर सकते हैं जिन्हें मुख्य व्यवस्थापक (विकास जी) ने Admin Access प्रदान किया हो।
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.05rem; font-size: 0.8rem;">
+          <label style="display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted); cursor: pointer;">
+            <input type="checkbox" id="admin-remember-device-email" checked style="accent-color: var(--gold-primary);">
+            <span>Remember on this device</span>
+          </label>
+          <span style="color: var(--text-muted); font-size: 0.76rem;">&#128274; Role Verification</span>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem 1.4rem; font-size: 0.92rem; font-weight: 700;">
+          <span>&#128737;&#65039; Verify Permission &amp; Login</span>
+        </button>
+      </form>
+
+      <!-- Dynamic Error Feedback Message (Zero Leaks, No Passwords Revealed) -->
+      <div id="admin-gate-error" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.45); border-radius: 10px; padding: 0.65rem 0.9rem; margin-top: 1rem; font-size: 0.82rem; color: #fca5a5; text-align: left; line-height: 1.45;">
+      </div>
+
+      <div style="margin-top: 1.1rem; border-top: 1px solid rgba(245, 158, 11, 0.15); padding-top: 0.9rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8rem;">
         <a href="index.html" style="color: var(--text-muted); text-decoration: none; display: flex; align-items: center; gap: 0.35rem; transition: color 0.2s;">
-          <span>← Back to Sacred Home</span>
+          <span>&larr; Back to Sacred Home</span>
         </a>
-        <span style="color: var(--gold-light); font-family: monospace; font-size: 0.76rem;">
-          Guhya Gyan v5.4
+        <span style="color: var(--gold-light); font-family: monospace; font-size: 0.74rem;">
+          Guhya Gyan Security v6.0
         </span>
       </div>
     </div>
@@ -362,14 +442,21 @@
           <span class="admin-nav-tab-badge" id="tab-count-discourses">0</span>
         </button>
         <button class="admin-nav-tab" data-target="quizzes" onclick="window.switchAdminTab('quizzes')">
-          <span>🏆 Vedic Quizzes &amp; Marksheet</span>
+          <span>&#127942; Vedic Quizzes &amp; Marksheet</span>
           <span class="admin-nav-tab-badge" id="tab-count-quizzes">0</span>
         </button>
         <button class="admin-nav-tab" data-target="broadcast" onclick="window.switchAdminTab('broadcast')">
-          <span>📢 Class Notice &amp; Bell Updates</span>
+          <span>&#128226; Class Notice &amp; Bell Updates</span>
+        </button>
+        <button class="admin-nav-tab" data-target="permissions" onclick="window.switchAdminTab('permissions')">
+          <span>&#128737;&#65039; Admin Permissions &amp; Access</span>
+          <span class="admin-nav-tab-badge" id="tab-count-admins">1</span>
+        </button>
+        <button class="admin-nav-tab" data-target="brajdham" onclick="window.switchAdminTab('brajdham')">
+          <span>&#128200; Progress Card Builder</span>
+          <span class="admin-nav-tab-badge" id="tab-count-brajdham">0</span>
         </button>
       </div>
-
       <!-- ================= Section 1: Seeker Directory Vault ================= -->
       <div class="admin-panel" id="admin-seekers-panel" style="margin-bottom: 3rem;">
         <div class="admin-panel-header" style="flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
@@ -738,8 +825,272 @@
 
       </div>
 
+      <!-- ================= Section 5: Administrative Permissions & Access Control ================= -->
+      <div class="admin-panel" id="admin-permissions-panel" style="margin-bottom: 3rem;">
+        <div class="admin-panel-header" style="flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between;">
+          <div>
+            <div class="sanskrit-subtitle" style="justify-content: flex-start; margin-bottom: 0.35rem;">अधिकार प्रबंधन &bull; Access Control &amp; Security</div>
+            <h2 class="admin-panel-title font-cinzel">Admin Team Permissions &amp; Access Control</h2>
+            <p class="admin-panel-desc">
+              केवल वही व्यक्ति इस Admin Portal पर कार्य कर सकते हैं जिन्हें आप (Vikas) अनुमति देंगे।
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+            <button class="btn btn-outline btn-sm" onclick="window.adminOpenChangePasscodeModal()" style="border-color: rgba(245, 158, 11, 0.45); color: var(--gold-light);">
+              <span>&#128273; Change Master Passcode</span>
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="window.adminOpenGrantModal()">
+              <span>&#10133; Grant New Admin Access</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Security Rule Notice Card -->
+        <div style="background: rgba(245, 158, 11, 0.08); border: 1.5px solid rgba(245, 158, 11, 0.3); border-radius: 16px; padding: 1.15rem 1.35rem; margin-bottom: 1.75rem; display: flex; align-items: flex-start; gap: 1rem;">
+          <div style="font-size: 1.8rem; line-height: 1;">&#128737;&#65039;</div>
+          <div style="font-size: 0.88rem; color: #fed7aa; line-height: 1.6;">
+            <strong>सुरक्षा नियम (Security Policy):</strong> Admin Portal सभी सामान्य साधकों के लिए बंद रहता है। लॉगिन स्क्रीन पर कोई भी पासवर्ड या हिंट दिखाई नहीं देगा। 
+            जब आप किसी साधक को व्यवस्थापक अनुमति (Admin Permission) देंगे, केवल तभी वह अपने ईमेल/पासवर्ड से लॉगिन कर सकेगा। आप किसी भी समय 1-क्लिक में किसी की भी अनुमति निरस्त (Revoke) कर सकते हैं।
+          </div>
+        </div>
+
+        <!-- Authorized Admins Table -->
+        <div class="admin-table-container">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th style="min-width: 180px;">Admin Personnel</th>
+                <th style="min-width: 180px;">Email Address</th>
+                <th>Assigned Role</th>
+                <th>Access Status</th>
+                <th>Authorized On</th>
+                <th>Authorized By</th>
+                <th style="text-align: right; min-width: 140px;">Permission Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-permissions-tbody">
+              <!-- Dynamically populated from /api/authorized-admins -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ================= Section 6: Brajdham Progress Card Builder & Records ================= -->
+      <div class="admin-panel" id="admin-brajdham-panel" style="margin-bottom: 3rem;">
+        <div class="admin-panel-header" style="flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between;">
+          <div>
+            <div class="sanskrit-subtitle" style="justify-content: flex-start; margin-bottom: 0.35rem;">Brajdham Integration &bull; Form &amp; Records Manager</div>
+            <h2 class="admin-panel-title font-cinzel">Progress Card Builder, Devotee List &amp; Records</h2>
+            <p class="admin-panel-desc">
+              Edit Progress Card questions, marks, devotee names, and 9:00 PM reminder settings live, or manage submitted Progress &amp; Sadhana records.
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+            <a href="brajdham.html#progress-card" target="_blank" class="btn btn-outline btn-sm">Open Public Form &#8599;</a>
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.adminExportBrajdhamCSV()">&#128202; Export Progress CSV</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.adminResetBrajdhamForm()" style="border-color: rgba(239, 68, 68, 0.45); color: #fca5a5;">&#128260; Reset Default</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.adminSaveBrajdhamConfig()">&#128190; Save Form Live</button>
+          </div>
+        </div>
+
+        <!-- Sub-view Switcher inside Admin Brajdham Panel -->
+        <div style="display: flex; gap: 0.55rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+          <button type="button" class="admin-nav-tab active" id="admin-bd-sub-builder" onclick="window.adminSwitchBrajdhamSubTab('builder')">
+            <span>&#9999;&#65039; Edit Form &amp; 9 PM Reminder</span>
+          </button>
+          <button type="button" class="admin-nav-tab" id="admin-bd-sub-progress" onclick="window.adminSwitchBrajdhamSubTab('progress')">
+            <span>&#128200; Progress Submissions</span>
+            <span class="admin-nav-tab-badge" id="admin-bd-prog-count">0</span>
+          </button>
+          <button type="button" class="admin-nav-tab" id="admin-bd-sub-sadhana" onclick="window.adminSwitchBrajdhamSubTab('sadhana')">
+            <span>&#128255; Sadhana Logs</span>
+            <span class="admin-nav-tab-badge" id="admin-bd-sad-count">0</span>
+          </button>
+          <button type="button" class="admin-nav-tab" id="admin-bd-sub-community" onclick="window.adminSwitchBrajdhamSubTab('community')">
+            <span>&#129309; Community Forms (Books / Connect / Feedback)</span>
+            <span class="admin-nav-tab-badge" id="admin-bd-comm-count">0</span>
+          </button>
+        </div>
+
+        <!-- Sub-Tab 1: Form Builder & Reminder Settings -->
+        <div id="admin-bd-view-builder">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+            <!-- General Form & Names Config -->
+            <div style="background: rgba(14, 5, 2, 0.72); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 16px; padding: 1.25rem;">
+              <h4 class="font-cinzel" style="color: var(--gold-light); font-size: 1.05rem; margin-bottom: 1rem;">Form Settings &amp; Devotee Names</h4>
+              <div class="form-group" style="margin-bottom: 0.85rem;">
+                <label class="form-label" for="bd-cfg-title">Form Title</label>
+                <input type="text" id="bd-cfg-title" class="form-input" style="background: rgba(10,4,1,0.95);">
+              </div>
+              <div class="form-group" style="margin-bottom: 0.85rem;">
+                <label class="form-label" for="bd-cfg-note">Form Instruction Note</label>
+                <textarea id="bd-cfg-note" class="form-input" rows="2" style="background: rgba(10,4,1,0.95);"></textarea>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="bd-cfg-names">Devotee Name Dropdown List (One name per line)</label>
+                <textarea id="bd-cfg-names" class="form-input" rows="5" style="background: rgba(10,4,1,0.95); font-size: 0.86rem;"></textarea>
+              </div>
+            </div>
+
+            <!-- 9:00 PM Daily Reminder Settings -->
+            <div style="background: rgba(14, 5, 2, 0.72); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 16px; padding: 1.25rem;">
+              <h4 class="font-cinzel" style="color: var(--gold-light); font-size: 1.05rem; margin-bottom: 1rem;">Daily Mobile Popup Reminder Settings</h4>
+              <div style="margin-bottom: 0.9rem;">
+                <label style="display: flex; align-items: center; gap: 0.55rem; color: #fde68a; font-weight: 600; cursor: pointer;">
+                  <input type="checkbox" id="bd-cfg-rem-enabled" checked style="accent-color: var(--gold-primary); width: 17px; height: 17px;">
+                  <span>Enable Daily Progress Card Reminder Popup</span>
+                </label>
+              </div>
+              <div class="form-group" style="margin-bottom: 0.85rem;">
+                <label class="form-label" for="bd-cfg-rem-time">Daily Reminder Time (24h, default 21:00 = 9 PM)</label>
+                <input type="time" id="bd-cfg-rem-time" class="form-input" value="21:00" style="background: rgba(10,4,1,0.95);">
+              </div>
+              <div class="form-group" style="margin-bottom: 0.85rem;">
+                <label class="form-label" for="bd-cfg-rem-title">Popup Heading</label>
+                <input type="text" id="bd-cfg-rem-title" class="form-input" style="background: rgba(10,4,1,0.95);">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="bd-cfg-rem-msg">Popup Message</label>
+                <textarea id="bd-cfg-rem-msg" class="form-input" rows="2" style="background: rgba(10,4,1,0.95);"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Questions Editor -->
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+            <div>
+              <h4 class="font-cinzel" style="color: #fff; font-size: 1.15rem; margin: 0;">
+                Progress Card Questions (<span id="bd-cfg-q-count">13</span> Questions &bull; Max <span id="bd-cfg-max-marks">65</span> Marks)
+              </h4>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.adminAddBrajdhamQuestion()">
+              <span>&#10133; Add New Question</span>
+            </button>
+          </div>
+
+          <div id="admin-bd-questions-editor" style="display: flex; flex-direction: column; gap: 0.85rem;">
+            <!-- Dynamically rendered by js/admin.js -->
+          </div>
+        </div>
+
+        <!-- Sub-Tab 2: Submitted Progress Cards Table -->
+        <div id="admin-bd-view-progress" style="display: none;">
+          <div class="admin-table-container">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Devotee Name</th>
+                  <th>Category</th>
+                  <th>Score</th>
+                  <th>Percentage</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-bd-progress-tbody">
+                <tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">Loading Progress Cards...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-Tab 3: Submitted Sadhana Cards Table -->
+        <div id="admin-bd-view-sadhana" style="display: none;">
+          <div class="admin-table-container">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Seeker Name</th>
+                  <th>Wake Up</th>
+                  <th>Japa Rounds</th>
+                  <th>Read / Hear</th>
+                  <th>Mangala Aarti</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-bd-sadhana-tbody">
+                <tr><td colspan="7" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">Loading Sadhana Logs...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-Tab 4: Community Form Submissions -->
+        <div id="admin-bd-view-community" style="display: none;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem;">
+            <div style="background: rgba(14, 5, 2, 0.72); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 16px; padding: 1.15rem;">
+              <h4 class="font-cinzel" style="color: var(--gold-light); font-size: 1rem; margin-bottom: 0.75rem;">Book Distribution Submissions</h4>
+              <div id="admin-bd-comm-books">Loading...</div>
+            </div>
+            <div style="background: rgba(14, 5, 2, 0.72); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 16px; padding: 1.15rem;">
+              <h4 class="font-cinzel" style="color: var(--gold-light); font-size: 1rem; margin-bottom: 0.75rem;">Connect With Us Inquiries</h4>
+              <div id="admin-bd-comm-connect">Loading...</div>
+            </div>
+            <div style="background: rgba(14, 5, 2, 0.72); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 16px; padding: 1.15rem;">
+              <h4 class="font-cinzel" style="color: var(--gold-light); font-size: 1rem; margin-bottom: 0.75rem;">Anonymous Feedback &amp; Complaints</h4>
+              <div id="admin-bd-comm-feedback">Loading...</div>
+            </div>
+            <div style="background: rgba(14, 5, 2, 0.72); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 16px; padding: 1.15rem;">
+              <h4 class="font-cinzel" style="color: var(--gold-light); font-size: 1rem; margin-bottom: 0.75rem;">Submitted Magazine Articles</h4>
+              <div id="admin-bd-comm-magazine">Loading...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
   </main>
+
+
+  <!-- ================= Grant Admin Permission Modal ================= -->
+  <div class="admin-modal" id="admin-grant-permission-modal" role="dialog" aria-modal="true">
+    <div class="admin-modal-backdrop" onclick="window.adminCloseGrantModal()"></div>
+    <div class="admin-modal-dialog" style="max-width: 500px;">
+      <button class="admin-modal-close" onclick="window.adminCloseGrantModal()" aria-label="Close modal">&#10005;</button>
+      
+      <div class="sanskrit-subtitle">अधिकार प्रदान &bull; Access Grant</div>
+      <h3 class="font-cinzel" style="font-size: 1.4rem; color: #fff; margin-bottom: 0.5rem;">
+        Grant Admin <span class="gold-gradient-text">Sanctum Permission</span>
+      </h3>
+      <p style="color: var(--text-muted); font-size: 0.84rem; margin-bottom: 1.25rem; line-height: 1.5;">
+        जिस व्यक्ति को आप व्यवस्थापक अनुमति देंगे, वह इस Admin Portal पर प्रवचन, क्विज़ और साधक प्रबंधन कर सकेगा।
+      </p>
+
+      <form id="admin-grant-form" onsubmit="window.adminHandleGrantPermission(event)">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" style="font-size: 0.82rem;">Select from Registered Seekers (या नीचे ईमेल लिखें) <span class="req">*</span></label>
+          <select id="grant-seeker-select" class="form-input" onchange="window.adminOnGrantSeekerSelect(this.value)" style="background: rgba(14, 5, 2, 0.95); font-size: 0.9rem;">
+            <option value="" selected>-- साधक सूची से चुनें (Select Seeker) --</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" for="grant-email-input" style="font-size: 0.82rem;">Admin Email Address <span class="req">*</span></label>
+          <input type="email" id="grant-email-input" class="form-input" placeholder="e.g. member@guhyagyan.org" required style="background: rgba(14, 5, 2, 0.95);">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" for="grant-name-input" style="font-size: 0.82rem;">Full Name / Spiritual Name <span class="req">*</span></label>
+          <input type="text" id="grant-name-input" class="form-input" placeholder="e.g. Govind Das" required style="background: rgba(14, 5, 2, 0.95);">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+          <label class="form-label" for="grant-role-select" style="font-size: 0.82rem;">Assigned Role / पद <span class="req">*</span></label>
+          <select id="grant-role-select" class="form-input" style="background: rgba(14, 5, 2, 0.95);">
+            <option value="Authorized Admin" selected>Authorized Admin (पूर्ण व्यवस्थापक)</option>
+            <option value="Content Moderator">Content Moderator (प्रवचन एवं प्रश्नोत्तरी प्रबंधन)</option>
+            <option value="Sadhana Coordinator">Sadhana Coordinator (साधना एवं साधक समन्वयक)</option>
+          </select>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="window.adminCloseGrantModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">&#128737;&#65039; Grant Admin Rights</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- ================= View Seeker Details Modal ================= -->
   <div class="admin-modal" id="admin-user-details-modal" role="dialog" aria-modal="true">
@@ -908,7 +1259,7 @@
       <form id="admin-change-passcode-form" onsubmit="window.adminHandleChangePasscode(event)">
         <div class="form-group" style="margin-bottom: 1rem;">
           <label class="form-label" for="change-curr-passcode" style="font-size: 0.82rem;">Current Passcode <span class="req">*</span></label>
-          <input type="password" id="change-curr-passcode" class="form-input" placeholder="Current passcode (e.g. guhya2026)" required style="background: rgba(14, 5, 2, 0.95);">
+          <input type="password" id="change-curr-passcode" class="form-input" placeholder="Enter current master passcode" required style="background: rgba(14, 5, 2, 0.95);">
         </div>
 
         <div class="form-group" style="margin-bottom: 1rem;">
@@ -1128,10 +1479,11 @@
 
   <!-- Core Application Scripts (Execute Instantly) -->
   <script src="js/auth.js?v=12.0"></script>
-  <script src="js/main.js?v=11.0"></script>
+  <script src="js/main.js?v=14.0"></script>
   <script src="js/discourses.js?v=6.1"></script>
   <script src="js/quiz.js?v=6.1"></script>
-  <script src="js/admin.js?v=7.5"></script>
+  <script src="js/brajdham.js?v=3.0"></script>
+  <script src="js/admin.js?v=11.0"></script>
 
   <!-- Optional Cloud Sync (Asynchronous / Non-blocking) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async></script>
@@ -1151,7 +1503,7 @@
       if (statusSel) statusSel.value = notice.status || 'today_live';
       if (titleInp) titleInp.value = notice.title || "🟢 आज शाम 8:30 बजे Live Class है!";
       if (msgInp) msgInp.value = notice.message || "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live class hogi. Sabhi bhakt kripya samay par judein. Hare Krishna!";
-      if (resInp) resInp.value = notice.resumesAt || 'Today at 8:30 PM – 9:00 PM IST (Zoom & YouTube Live)';
+      if (resInp) resInp.value = notice.resumesAt || 'Today at 8:30 PM – 9:00 PM IST (Zoom Live Class)';
 
       if (label && pill) {
         if (notice.status === 'today_live') {
@@ -1215,7 +1567,7 @@
           status: 'today_live',
           title: "🟢 आज शाम 8:30 बजे Live Class है!",
           message: "Priya Bhakton, aaj shaam 8:30 PM par HG Vraj Kishor Das ji ke saath 'Harinama Chintamani' live class hogi. Sabhi bhakt kripya samay par judein. Hare Krishna!",
-          resumesAt: 'Today at 8:30 PM – 9:00 PM IST (Zoom & YouTube Live)'
+          resumesAt: 'Today at 8:30 PM – 9:00 PM IST (Zoom Live Class)'
         });
       }
     };
@@ -1230,12 +1582,12 @@
         if (statusSel) statusSel.value = 'today_live';
         if (titleInp) titleInp.value = "🟢 Today's Live Class is On (आज क्लास है)";
         if (msgInp) msgInp.value = "Priya Bhakton, aaj shaam 8:30 PM – 9:00 PM IST par 'Harinama Chintamani' live class apne nirdharit samay par hogi. Sabhi bhakt samay par judein. Hare Krishna!";
-        if (resInp) resInp.value = "Today at 8:30 PM – 9:00 PM IST (Zoom & YouTube Live)";
+        if (resInp) resInp.value = "Today at 8:30 PM – 9:00 PM IST (Zoom Live Class)";
       } else if (preset === 'cancelled') {
         if (statusSel) statusSel.value = 'cancelled';
         if (titleInp) titleInp.value = "⚠️ Important Notice: Today's Live Class is Cancelled";
         if (msgInp) msgInp.value = "Priya Bhakton, kripya dhyan dein: Aaj shaam 8:30 PM ki 'Harinama Chintamani' live class HG Vraj Kishor Das ji ke saath anivarya kaaranon se sthagit (cancelled) rahegi. Agli class kal apne nirdharit samay par hogi. Hare Krishna!";
-        if (resInp) resInp.value = "Tomorrow at 8:30 PM – 9:00 PM IST (Zoom & YouTube Live)";
+        if (resInp) resInp.value = "Tomorrow at 8:30 PM – 9:00 PM IST (Zoom Live Class)";
       } else if (preset === 'rescheduled') {
         if (statusSel) statusSel.value = 'rescheduled';
         if (titleInp) titleInp.value = "⏰ Today's Class Rescheduled to 9:00 PM IST";
@@ -1493,7 +1845,7 @@
       const qIndex = builder.children.length;
       const qDiv = document.createElement('div');
       qDiv.className = 'admin-q-field-card';
-      qDiv.style.css?v=12.0Text = 'background: rgba(0,0,0,0.35); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 14px; padding: 1.25rem;';
+      qDiv.style.cssText = 'background: rgba(0,0,0,0.35); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 14px; padding: 1.25rem;';
       qDiv.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
           <strong style="color: var(--gold-light); font-size: 0.95rem;">Question ${qIndex + 1}</strong>

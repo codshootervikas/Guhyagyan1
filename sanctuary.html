@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Seeker Sanctuary — GuhyaGyan</title>
   <meta name="description" content="Your private spiritual sanctuary on GuhyaGyan. Track daily sadhana, meditate with sacred frequencies, and manage your spiritual path.">
-  <link rel="stylesheet" href="css/style.css?v=12.0">
+  <link rel="stylesheet" href="css/style.css?v=13.0">
+  <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="assets/images/logo.png">
 </head>
 <body>
@@ -54,7 +55,7 @@
             </a>
             <ul class="dropdown-menu" aria-label="About Submenu">
               <li><a href="about-the-speaker.html" class="dropdown-item">About the Speaker</a></li>
-              <li><a href="about-the-speaker.html#speaker-initiatives" class="dropdown-item">Brajdhan Bhakti Centre</a></li>
+              <li><a href="brajdham.html" class="dropdown-item" style="color: var(--gold-light); font-weight: 700;">🛕 Brajdham Bhakti Centre</a></li>
               <li><a href="about-the-speaker.html#speaker-bio" class="dropdown-item">Guhya Gyan Foundation (NGO)</a></li>
               <li><a href="index.html#harinama-chintamani" class="dropdown-item">Śrīla Bhaktivinoda Ṭhākura</a></li>
             </ul>
@@ -86,6 +87,8 @@
               <li><a href="index.html#discourses" class="dropdown-item">Discourses & Katha Library</a></li>
               <li><a href="index.html#sutra-oracle" class="dropdown-item">Daily Sutra Oracle (Maha-Mantra)</a></li>
               <li><a href="index.html#interactive-sadhana" class="dropdown-item">Sadhana Studio (432Hz Sound)</a></li>
+              <li><a href="brajdham.html#sadhana-card" class="dropdown-item" style="color: var(--gold-light); font-weight: 600;">📿 Sadhana Card &amp; Progress</a></li>
+              <li><a href="brajdham.html#annual-report" class="dropdown-item">📊 Brajdham Annual Reports</a></li>
             </ul>
           </li>
 
@@ -279,6 +282,68 @@
             </ul>
           </div>
 
+          <!-- Brajdham Bhakti Centre: Quick Sadhana Card & Progress Sync -->
+          <div class="sacred-card" id="brajdham-sanctuary-card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.85rem; margin-bottom: 1.2rem;">
+              <div>
+                <div class="sanskrit-subtitle" style="justify-content: flex-start; margin-bottom: 0.25rem; font-size: 0.76rem;">
+                  Brajdham Bhakti Centre • Daily Sadhana Sync
+                </div>
+                <h3 class="font-cinzel" style="font-size: 1.3rem; color: #fff; margin-bottom: 0.2rem;">
+                  📿 Brajdham Sadhana Card &amp; Progress
+                </h3>
+                <p style="font-size: 0.85rem; color: #cbd5e1; margin: 0;">
+                  Log your daily Japa rounds, reading &amp; Mangala Aarti directly to your Progress Card.
+                </p>
+              </div>
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <a href="brajdham.html#progress-card" class="btn btn-outline btn-sm" style="color: #fde68a;">📈 Progress Card</a>
+                <a href="brajdham.html#annual-report" class="btn btn-outline btn-sm" style="color: #fde68a;">📊 Annual Report</a>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.75rem; margin-bottom: 1.15rem;">
+              <div style="background: rgba(14, 5, 2, 0.7); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 0.8rem;">
+                <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Days Logged</div>
+                <div id="sanc-bd-days" style="font-size: 1.45rem; font-weight: 700; color: var(--gold-light);">0</div>
+              </div>
+              <div style="background: rgba(14, 5, 2, 0.7); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 0.8rem;">
+                <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Total Rounds</div>
+                <div id="sanc-bd-rounds" style="font-size: 1.45rem; font-weight: 700; color: var(--gold-light);">0</div>
+              </div>
+              <div style="background: rgba(14, 5, 2, 0.7); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 0.8rem;">
+                <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Avg Rounds</div>
+                <div id="sanc-bd-avg" style="font-size: 1.45rem; font-weight: 700; color: var(--gold-light);">0.0</div>
+              </div>
+              <div style="background: rgba(14, 5, 2, 0.7); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 0.8rem;">
+                <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Mangala Aarti</div>
+                <div id="sanc-bd-mangala" style="font-size: 1.45rem; font-weight: 700; color: #86efac;">0%</div>
+              </div>
+            </div>
+
+            <form id="sanc-bd-quick-form" onsubmit="window.handleSanctuaryBrajdhamSave(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; align-items: end;">
+              <div>
+                <label class="form-label" for="sanc-sad-rounds" style="font-size: 0.78rem;">Japa Rounds</label>
+                <input type="number" id="sanc-sad-rounds" class="form-input" min="0" max="128" value="16" required style="background: rgba(10,4,1,0.9);">
+              </div>
+              <div>
+                <label class="form-label" for="sanc-sad-read" style="font-size: 0.78rem;">Reading (Mins)</label>
+                <input type="number" id="sanc-sad-read" class="form-input" min="0" max="600" value="30" style="background: rgba(10,4,1,0.9);">
+              </div>
+              <div>
+                <label class="form-label" for="sanc-sad-wake" style="font-size: 0.78rem;">Wake Time</label>
+                <input type="time" id="sanc-sad-wake" class="form-input" value="04:15" style="background: rgba(10,4,1,0.9);">
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.45rem; padding-bottom: 0.5rem;">
+                <input type="checkbox" id="sanc-sad-mangala" checked style="accent-color: var(--gold-primary);">
+                <label for="sanc-sad-mangala" style="font-size: 0.82rem; color: #fde68a; cursor: pointer;">Mangala Aarti</label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm" style="justify-content: center; height: 42px; font-weight: 700;">
+                Save Sadhana Card
+              </button>
+            </form>
+          </div>
+
           <!-- Interactive Temple Meditation Gong (Web Audio Sound Bell) -->
           <div class="sacred-card">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
@@ -365,7 +430,8 @@
   <script src="js/auth.js?v=12.0"></script>
   <script src="js/sound.js?v=11.0"></script>
   <script src="js/quiz.js?v=11.0"></script>
-  <script src="js/main.js?v=11.0"></script>
+  <script src="js/main.js?v=14.0"></script>
+  <script src="js/brajdham.js?v=2.0"></script>
   <script src="js/spiritual-3d.js?v=5.2"></script>
   <script>
     // Tibetan Singing Bowl Chime Synthesizer using Web Audio API
@@ -477,7 +543,50 @@
         }
         document.getElementById('sanctuary-greeting').textContent = `Peace and stillness be upon you, Seeker ${userName}.`;
       }
+
+      if (window.brajdhamHub) {
+        window.brajdhamHub.loadAllData().then(() => {
+          refreshSanctuaryBrajdhamStats();
+        });
+      }
     });
+
+    function refreshSanctuaryBrajdhamStats() {
+      if (!window.brajdhamHub) return;
+      const current = window.authManager ? window.authManager.getCurrentUser() : null;
+      const email = current ? current.email : '';
+      const stats = window.brajdhamHub.computeSeekerStats(email);
+      const dEl = document.getElementById('sanc-bd-days');
+      const rEl = document.getElementById('sanc-bd-rounds');
+      const aEl = document.getElementById('sanc-bd-avg');
+      const mEl = document.getElementById('sanc-bd-mangala');
+      if (dEl) dEl.textContent = stats.totalDays;
+      if (rEl) rEl.textContent = stats.totalRounds;
+      if (aEl) aEl.textContent = stats.avgRounds;
+      if (mEl) mEl.textContent = stats.mangalaPct + '%';
+    }
+
+    window.handleSanctuaryBrajdhamSave = async function(e) {
+      e.preventDefault();
+      if (!window.brajdhamHub) return;
+      const current = window.authManager ? window.authManager.getCurrentUser() : null;
+      const todayStr = new Date().toISOString().split('T')[0];
+      await window.brajdhamHub.saveSadhanaEntry({
+        name: current ? current.name : 'Devoted Seeker',
+        email: current ? current.email : '',
+        date: todayStr,
+        wakeUpTime: document.getElementById('sanc-sad-wake').value,
+        japaRounds: document.getElementById('sanc-sad-rounds').value,
+        readingMinutes: document.getElementById('sanc-sad-read').value,
+        hearingMinutes: 30,
+        mangalaAarti: document.getElementById('sanc-sad-mangala').checked,
+        morningProgram: true
+      });
+      refreshSanctuaryBrajdhamStats();
+      if (window.showToast) {
+        window.showToast('📿 Today\'s Sadhana Card saved & synced with Brajdham Tracker!', 'success');
+      }
+    };
   </script>
 </body>
 </html>

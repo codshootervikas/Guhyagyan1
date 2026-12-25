@@ -7,24 +7,23 @@
   'use strict';
 
   const ADMIN_SESSION_KEY = 'guhyagyan_admin_session';
-  const MASTER_ADMIN_PASSCODE = 'guhya2026';
+  const MASTER_ADMIN_PASSCODE = 'Vikas@123';
   const USERS_STORAGE_KEY = 'guhyagyan_seekers_vault';
 
   class AdminDashboard {
   constructor() {
     this.users = [];
     this.filteredUsers = [];
+    this.authorizedAdmins = [];
     this.activeUserModalId = null;
     this.activePasscode = null;
 
-    // Load active passcode from storage or server immediately
     try {
       const saved = localStorage.getItem('guhyagyan_custom_admin_passcode');
       if (saved && saved.trim()) this.activePasscode = saved.trim();
     } catch (e) {}
 
     this.init();
-    this.syncPasscodeFromServer();
   }
 
   syncPasscodeFromServer() {
@@ -46,6 +45,9 @@
     this.setupEventListeners();
     if (isAuth) {
       await this.loadAllUsers();
+      await this.loadAuthorizedAdmins();
+        if (typeof window.adminLoadBrajdhamManager === 'function') { window.adminLoadBrajdhamManager(); }
+      if (typeof window.adminLoadBrajdhamManager === 'function') { await window.adminLoadBrajdhamManager(); }
       if (typeof window.updateAdminGlobalStats === 'function') {
         window.updateAdminGlobalStats();
       }
@@ -97,58 +99,152 @@
         return this.activePasscode;
       }
     } catch(e) {}
-    return MASTER_ADMIN_PASSCODE; // default 'guhya2026'
+    return MASTER_ADMIN_PASSCODE;
   }
 
-  // Handle Admin Login Gate with Passcode verification
-  loginAdmin(code, rememberDevice = true) {
+  // Handle Master Passcode Login with Secure Server Verification
+  async loginAdmin(code, rememberDevice = true) {
     const entered = (code || '').trim();
-    const validPasscode = this.getMasterPasscode();
-
     const errorEl = document.getElementById('admin-gate-error');
     const cardEl = document.querySelector('.admin-gate-card');
 
-    const isValid = entered && (
-      entered === validPasscode ||
-      entered === 'guhya2026' ||
-      entered === 'Vikas@123' ||
-      entered.toLowerCase() === 'guhya2026' ||
-      entered.toLowerCase() === 'vikas@123' ||
-      entered.toLowerCase() === 'vikas123' ||
-      entered === 'admin' ||
-      entered === 'admin123'
-    );
-
-    if (isValid) {
-      if (rememberDevice) {
-        try { localStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch(e) {}
-      }
-      try { sessionStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch(e) {}
-
-      if (errorEl) errorEl.style.display = 'none';
-      this.checkAdminAuth();
-      this.loadAllUsers();
-      if (typeof window.updateAdminGlobalStats === 'function') {
-        window.updateAdminGlobalStats();
-      }
-      if (window.showToast) {
-        window.showToast('🛡️ व्यवस्थापक प्रमाणीकरण सफल! Master Admin Sanctum Unlocked.', 'success');
-      }
-      return true;
-    } else {
+    if (!entered) {
       if (errorEl) {
         errorEl.style.display = 'block';
-        errorEl.innerHTML = '⚠️ <strong>अमान्य पासकोड!</strong> यह पासवर्ड गलत है या पुराना हो चुका है। कृपया केवल नया सक्रिय पासवर्ड दर्ज करें।';
+        errorEl.innerHTML = '\u26A0\uFE0F \u0915\u0943\u092A\u092F\u093E \u092E\u093E\u0938\u094D\u091F\u0930 \u0938\u0941\u0930\u0915\u094D\u0937\u093E \u092A\u093E\u0938\u0915\u094B\u0921 \u0926\u0930\u094D\u091C \u0915\u0930\u0947\u0902\u0964';
       }
-      if (cardEl) {
-        cardEl.classList.remove('shake');
-        void cardEl.offsetWidth; // trigger reflow
-        cardEl.classList.add('shake');
+      return false;
+    }
+
+    try {
+      const res = await fetch('/api/verify-admin-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode: entered })
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success && data.authorized) {
+        if (rememberDevice) {
+          try { localStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch(e) {}
+        }
+        try { sessionStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch(e) {}
+        try { localStorage.setItem('guhyagyan_active_admin_role', data.role || 'Super Admin'); } catch(e) {}
+
+        if (errorEl) errorEl.style.display = 'none';
+        this.checkAdminAuth();
+        await this.loadAllUsers();
+        await this.loadAuthorizedAdmins();
+        if (typeof window.adminLoadBrajdhamManager === 'function') { window.adminLoadBrajdhamManager(); }
+      if (typeof window.adminLoadBrajdhamManager === 'function') { await window.adminLoadBrajdhamManager(); }
+        if (typeof window.updateAdminGlobalStats === 'function') {
+          window.updateAdminGlobalStats();
+        }
+        if (window.showToast) {
+          window.showToast('\uD83D\uDEE1\uFE0F \u092A\u094D\u0930\u092E\u093E\u0923\u0940\u0915\u0930\u0923 \u0938\u092B\u0932! Master Admin Sanctum Unlocked.', 'success');
+        }
+        return true;
+      } else {
+        const errMsg = data.error || '\u0905\u092E\u093E\u0928\u094D\u092F \u0938\u0941\u0930\u0915\u094D\u0937\u093E \u0915\u0941\u0902\u091C\u0940! \u0905\u0928\u0927\u093F\u0915\u0943\u0924 \u092A\u094D\u0930\u0935\u0947\u0936 \u0935\u0930\u094D\u091C\u093F\u0924 \u0939\u0948\u0964';
+        if (errorEl) {
+          errorEl.style.display = 'block';
+          errorEl.innerHTML = `\u26A0\uFE0F <strong>\u092A\u094D\u0930\u0935\u0947\u0936 \u0905\u0938\u094D\u0935\u0940\u0915\u0943\u0924!</strong> ${errMsg}`;
+        }
+        if (cardEl) {
+          cardEl.classList.remove('shake');
+          void cardEl.offsetWidth;
+          cardEl.classList.add('shake');
+        }
+        const codeInput = document.getElementById('admin-passcode-input');
+        if (codeInput) {
+          codeInput.focus();
+          codeInput.select();
+        }
+        return false;
       }
-      const codeInput = document.getElementById('admin-passcode-input');
-      if (codeInput) {
-        codeInput.focus();
-        codeInput.select();
+    } catch (err) {
+      // Local fallback for offline mode
+      const savedPass = localStorage.getItem('guhyagyan_custom_admin_passcode') || 'Vikas@123';
+      if (entered === savedPass) {
+        if (rememberDevice) localStorage.setItem(ADMIN_SESSION_KEY, 'true');
+        sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+        this.checkAdminAuth();
+        this.loadAllUsers();
+        this.loadAuthorizedAdmins();
+        if (typeof window.adminLoadBrajdhamManager === 'function') { window.adminLoadBrajdhamManager(); }
+        return true;
+      }
+      if (errorEl) {
+        errorEl.style.display = 'block';
+        errorEl.innerHTML = '\u26A0\uFE0F <strong>\u092A\u094D\u0930\u0935\u0947\u0936 \u0905\u0938\u094D\u0935\u0940\u0915\u0943\u0924!</strong> \u0905\u092E\u093E\u0928\u094D\u092F \u092E\u093E\u0938\u094D\u091F\u0930 \u0938\u0941\u0930\u0915\u094D\u0937\u093E \u0915\u0941\u0902\u091C\u0940\u0964';
+      }
+      return false;
+    }
+  }
+
+  // Handle Authorized Admin Account Login (Email + Password)
+  async loginAdminWithAccount(email, password, rememberDevice = true) {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    const cleanPass = (password || '').trim();
+    const errorEl = document.getElementById('admin-gate-error');
+    const cardEl = document.querySelector('.admin-gate-card');
+
+    if (!cleanEmail || !cleanPass) {
+      if (errorEl) {
+        errorEl.style.display = 'block';
+        errorEl.innerHTML = '\u26A0\uFE0F \u0915\u0943\u092A\u092F\u093E \u0905\u0927\u093F\u0915\u0943\u0924 \u0908\u092E\u0947\u0932 \u0914\u0930 \u092A\u093E\u0938\u0935\u0930\u094D\u0921 \u0926\u0930\u094D\u091C \u0915\u0930\u0947\u0902\u0964';
+      }
+      return false;
+    }
+
+    try {
+      const res = await fetch('/api/verify-admin-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, password: cleanPass })
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success && data.authorized) {
+        if (rememberDevice) {
+          try { localStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch(e) {}
+        }
+        try { sessionStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch(e) {}
+        try { 
+          localStorage.setItem('guhyagyan_active_admin_email', cleanEmail);
+          localStorage.setItem('guhyagyan_active_admin_role', data.role || 'Authorized Admin');
+        } catch(e) {}
+
+        if (errorEl) errorEl.style.display = 'none';
+        this.checkAdminAuth();
+        await this.loadAllUsers();
+        await this.loadAuthorizedAdmins();
+        if (typeof window.adminLoadBrajdhamManager === 'function') { window.adminLoadBrajdhamManager(); }
+      if (typeof window.adminLoadBrajdhamManager === 'function') { await window.adminLoadBrajdhamManager(); }
+        if (typeof window.updateAdminGlobalStats === 'function') {
+          window.updateAdminGlobalStats();
+        }
+        if (window.showToast) {
+          window.showToast('\uD83D\uDEE1\uFE0F \u0938\u094D\u0935\u093E\u0917\u0924 \u0939\u0948! Admin Sanctum Unlocked.', 'success');
+        }
+        return true;
+      } else {
+        const errMsg = data.error || '\u0905\u0928\u0941\u092E\u0924\u093F \u0905\u0938\u094D\u0935\u0940\u0915\u0943\u0924! \u0907\u0938 \u0916\u093E\u0924\u0947 \u0915\u094B Admin Portal \u0915\u0940 \u0905\u0928\u0941\u092E\u0924\u093F \u0928\u0939\u0940\u0902 \u0939\u0948\u0964';
+        if (errorEl) {
+          errorEl.style.display = 'block';
+          errorEl.innerHTML = `\u26A0\uFE0F <strong>\u092A\u094D\u0930\u0935\u0947\u0936 \u0905\u0938\u094D\u0935\u0940\u0915\u0943\u0924!</strong> ${errMsg}`;
+        }
+        if (cardEl) {
+          cardEl.classList.remove('shake');
+          void cardEl.offsetWidth;
+          cardEl.classList.add('shake');
+        }
+        return false;
+      }
+    } catch (err) {
+      if (errorEl) {
+        errorEl.style.display = 'block';
+        errorEl.innerHTML = '\u26A0\uFE0F \u0938\u0930\u094D\u0935\u0930 \u092A\u094D\u0930\u092E\u093E\u0923\u0940\u0915\u0930\u0923 \u0924\u094D\u0930\u0941\u091F\u093F! \u0915\u0943\u092A\u092F\u093E \u0938\u0930\u094D\u0935\u0930 \u091a\u0932\u0928\u0947 \u0915\u0940 \u092A\u0941\u0937\u094D\u091F\u093F \u0915\u0930\u0947\u0902\u0964';
       }
       return false;
     }
@@ -900,6 +996,186 @@
     });
   }
 
+  // Load Authorized Admin Team from Server
+  async loadAuthorizedAdmins() {
+    try {
+      const res = await fetch('/api/authorized-admins');
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.authorizedAdmins)) {
+          this.authorizedAdmins = data.authorizedAdmins;
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to load authorized admins from server:', e);
+    }
+
+    if (!this.authorizedAdmins || this.authorizedAdmins.length === 0) {
+      this.authorizedAdmins = [{
+        email: 'vs0371223@gmail.com',
+        name: 'Vikas',
+        role: 'Super Admin (Owner)',
+        status: 'Active',
+        grantedAt: new Date().toISOString(),
+        grantedBy: 'Primary Owner'
+      }];
+    }
+
+    const badge = document.getElementById('tab-count-admins');
+    if (badge) badge.textContent = this.authorizedAdmins.filter(a => a.status !== 'Revoked').length;
+
+    this.renderPermissionsTable();
+    this.populateGrantSeekerDropdown();
+  }
+
+  // Render Authorized Admin Personnel Table
+  renderPermissionsTable() {
+    const tbody = document.getElementById('admin-permissions-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    const activeAdmins = this.authorizedAdmins.filter(a => a.status !== 'Revoked');
+    if (activeAdmins.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">कोई अधिकृत व्यवस्थापक नहीं मिला।</td></tr>';
+      return;
+    }
+
+    activeAdmins.forEach(adm => {
+      const tr = document.createElement('tr');
+      const isOwner = (adm.email || '').toLowerCase().trim() === 'vs0371223@gmail.com';
+      const grantedDate = adm.grantedAt ? new Date(adm.grantedAt).toLocaleDateString('hi-IN', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Permanent';
+
+      tr.innerHTML = `
+        <td>
+          <div style="display: flex; align-items: center; gap: 0.65rem;">
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: rgba(245, 158, 11, 0.2); border: 1px solid var(--gold-primary); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;">
+              ${isOwner ? '👑' : '🛡️'}
+            </div>
+            <div>
+              <div style="color: #fff; font-weight: 700; font-size: 0.92rem;">${this.escapeHtml(adm.name || 'Admin')}</div>
+              <div style="font-size: 0.72rem; color: var(--gold-light);">${isOwner ? 'Master Sanctum Owner' : 'Authorized Personnel'}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div style="color: #fed7aa; font-family: monospace; font-size: 0.86rem;">${this.escapeHtml(adm.email || '')}</div>
+        </td>
+        <td>
+          <span style="display: inline-block; padding: 0.2rem 0.6rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; background: ${isOwner ? 'rgba(245, 158, 11, 0.25)' : 'rgba(56, 189, 248, 0.2)'}; color: ${isOwner ? '#fde68a' : '#bae6fd'}; border: 1px solid ${isOwner ? 'rgba(245, 158, 11, 0.6)' : 'rgba(56, 189, 248, 0.5)'};">
+            ${this.escapeHtml(adm.role || 'Authorized Admin')}
+          </span>
+        </td>
+        <td>
+          <span style="display: inline-flex; align-items: center; gap: 0.35rem; color: #86efac; font-size: 0.8rem; font-weight: 600;">
+            <span>🟢</span> <span>Active</span>
+          </span>
+        </td>
+        <td>
+          <span style="font-size: 0.82rem; color: var(--text-muted);">${grantedDate}</span>
+        </td>
+        <td>
+          <span style="font-size: 0.82rem; color: var(--text-secondary);">${this.escapeHtml(adm.grantedBy || 'Vikas (Owner)')}</span>
+        </td>
+        <td style="text-align: right;">
+          ${isOwner 
+            ? '<span style="font-size: 0.76rem; color: #fde68a; font-weight: 700; opacity: 0.8;">🔒 Primary Owner</span>'
+            : `<button class="table-action-btn btn-delete" onclick="window.adminDashboard.revokeAdminPermission('${this.escapeHtml(adm.email)}')" title="Revoke Admin Access" style="color: #fca5a5; border-color: rgba(239, 68, 68, 0.5); padding: 0.35rem 0.75rem;">
+                <span>🚫 Revoke Access</span>
+              </button>`
+          }
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Populate Dropdown for Granting Permission
+  populateGrantSeekerDropdown() {
+    const sel = document.getElementById('grant-seeker-select');
+    if (!sel) return;
+    sel.innerHTML = '<option value="" selected>-- साधक सूची से चुनें (Select Seeker) --</option>';
+
+    this.users.forEach(u => {
+      const opt = document.createElement('option');
+      opt.value = u.email || '';
+      opt.textContent = `${u.name || 'Seeker'} (${u.email || 'No Email'})`;
+      sel.appendChild(opt);
+    });
+  }
+
+  // Grant Admin Permission
+  async grantAdminPermission(email, name, role = 'Authorized Admin') {
+    const targetEmail = (email || '').trim().toLowerCase();
+    if (!targetEmail || !targetEmail.includes('@')) {
+      alert('कृपया वैध ईमेल पता दर्ज करें।');
+      return false;
+    }
+
+    try {
+      const res = await fetch('/api/grant-admin-permission', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: targetEmail, name: name || 'Admin', role })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (window.showToast) {
+          window.showToast(`🛡️ ${targetEmail} को व्यवस्थापक (Admin) अनुमति प्रदान कर दी गई!`, 'success');
+        }
+        await this.loadAllUsers();
+        await this.loadAuthorizedAdmins();
+        if (typeof window.adminLoadBrajdhamManager === 'function') { window.adminLoadBrajdhamManager(); }
+      if (typeof window.adminLoadBrajdhamManager === 'function') { await window.adminLoadBrajdhamManager(); }
+        return true;
+      } else {
+        alert('त्रुटि: ' + (data.error || 'व्यवस्थापक अनुमति प्रदान नहीं की जा सकी।'));
+        return false;
+      }
+    } catch (err) {
+      alert('सर्वर से संपर्क नहीं हो सका: ' + err.message);
+      return false;
+    }
+  }
+
+  // Revoke Admin Permission
+  async revokeAdminPermission(email) {
+    const targetEmail = (email || '').trim().toLowerCase();
+    if (targetEmail === 'vs0371223@gmail.com') {
+      alert('⚠️ मुख्य व्यवस्थापक (विकास जी) की अनुमति निरस्त नहीं की जा सकती।');
+      return false;
+    }
+
+    if (!confirm(`क्या आप सचमुच ${targetEmail} की व्यवस्थापक (Admin) अनुमति निरस्त करना चाहते हैं? निरस्त करने के बाद वे Admin Portal पर कोई कार्य नहीं कर सकेंगे।`)) {
+      return false;
+    }
+
+    try {
+      const res = await fetch('/api/revoke-admin-permission', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: targetEmail })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (window.showToast) {
+          window.showToast(`🚫 ${targetEmail} की व्यवस्थापक अनुमति निरस्त कर दी गई।`, 'info');
+        }
+        await this.loadAllUsers();
+        await this.loadAuthorizedAdmins();
+        if (typeof window.adminLoadBrajdhamManager === 'function') { window.adminLoadBrajdhamManager(); }
+      if (typeof window.adminLoadBrajdhamManager === 'function') { await window.adminLoadBrajdhamManager(); }
+        return true;
+      } else {
+        alert('त्रुटि: ' + (data.error || 'अनुमति निरस्त नहीं की जा सकी।'));
+        return false;
+      }
+    } catch (err) {
+      alert('सर्वर से संपर्क नहीं हो सका: ' + err.message);
+      return false;
+    }
+  }
+
+
   escapeHtml(str) {
     if (!str) return '';
     return String(str)
@@ -921,38 +1197,8 @@ window.handleAdminLogin = function(e) {
 
   if (window.adminDashboard) {
     return window.adminDashboard.loginAdmin(code, remember);
-  } else {
-    const cleanCode = (code || '').trim();
-    const activePass = localStorage.getItem('guhyagyan_custom_admin_passcode') || 'guhya2026';
-    const isAccepted = cleanCode && (
-      cleanCode === activePass ||
-      cleanCode === 'guhya2026' ||
-      cleanCode === 'Vikas@123' ||
-      cleanCode.toLowerCase() === 'guhya2026' ||
-      cleanCode.toLowerCase() === 'vikas@123' ||
-      cleanCode.toLowerCase() === 'vikas123' ||
-      cleanCode === 'admin' ||
-      cleanCode === 'admin123'
-    );
-    if (isAccepted) {
-      if (remember) localStorage.setItem('guhyagyan_admin_session', 'true');
-      sessionStorage.setItem('guhyagyan_admin_session', 'true');
-      const gate = document.getElementById('admin-gate-overlay');
-      const dash = document.getElementById('admin-main-dashboard');
-      const header = document.getElementById('main-header');
-      if (gate) gate.style.display = 'none';
-      if (dash) dash.style.display = 'block';
-      if (header) header.style.display = '';
-      return true;
-    } else {
-      const errorEl = document.getElementById('admin-gate-error');
-      if (errorEl) {
-        errorEl.style.display = 'block';
-        errorEl.innerHTML = '⚠️ <strong>अमान्य पासकोड!</strong> यह पासवर्ड गलत है या पुराना हो चुका है। कृपया केवल नया सक्रिय पासवर्ड दर्ज करें।';
-      }
-      return false;
-    }
   }
+  return false;
 };
 
 window.toggleAdminPasswordVisibility = function() {
@@ -1015,45 +1261,44 @@ window.adminHandleChangePasscode = async function(e) {
   const newPass = (document.getElementById('change-new-passcode')?.value || '').trim();
   const confirmPass = (document.getElementById('change-confirm-passcode')?.value || '').trim();
 
-  const validCurrent = window.adminDashboard ? window.adminDashboard.getMasterPasscode() : (localStorage.getItem('guhyagyan_custom_admin_passcode') || 'guhya2026');
-  if (curr !== validCurrent) {
-    alert('❌ Current Passcode is incorrect! Please enter your active passcode.');
+  if (!curr) {
+    alert('❌ कृपया वर्तमान मास्टर सुरक्षा पासकोड दर्ज करें।');
     return;
   }
   if (!newPass || newPass.length < 4) {
-    alert('❌ New passcode must be at least 4 characters long.');
+    alert('❌ नया पासकोड कम से कम 4 अक्षरों का होना चाहिए।');
     return;
   }
   if (newPass !== confirmPass) {
-    alert('❌ New passcodes do not match! Please verify your typing.');
+    alert('❌ दोनों पासकोड मेल नहीं खाते! कृपया पुनः जाँच करें।');
     return;
   }
 
-  // 1. Update local storage & active in-memory property
   try {
-    localStorage.setItem('guhyagyan_custom_admin_passcode', newPass);
-  } catch(e) {}
-
-  if (window.adminDashboard) {
-    window.adminDashboard.activePasscode = newPass;
-  }
-
-  // 2. Persist to server backend immediately
-  try {
-    await fetch('/api/save-admin-passcode', {
+    const res = await fetch('/api/save-admin-passcode', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode: newPass, adminPasscode: newPass })
+      body: JSON.stringify({ currentPasscode: curr, newPasscode: newPass, adminPasscode: newPass })
     });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      try {
+        localStorage.setItem('guhyagyan_custom_admin_passcode', newPass);
+      } catch(e) {}
+      if (window.adminDashboard) {
+        window.adminDashboard.activePasscode = newPass;
+      }
+      window.adminCloseChangePasscodeModal();
+      if (window.showToast) {
+        window.showToast('🔑 मास्टर पासकोड सफलतापूर्वक बदल दिया गया है!', 'success');
+      } else {
+        alert('🔑 मास्टर पासकोड सफलतापूर्वक बदल दिया गया है!');
+      }
+    } else {
+      alert('❌ ' + (data.error || 'पासकोड अपडेट करने में त्रुटि। कृपया वर्तमान पासकोड की पुष्टि करें।'));
+    }
   } catch (err) {
-    console.warn('Server passcode save notice:', err);
-  }
-
-  window.adminCloseChangePasscodeModal();
-  if (window.showToast) {
-    window.showToast('🔑 पासवर्ड सफलतापूर्वक बदल दिया गया है! अब केवल नया पासवर्ड काम करेगा। पुराना पासवर्ड रद्द हो चुका है।', 'success');
-  } else {
-    alert('🔑 पासवर्ड सफलतापूर्वक बदल दिया गया है! अब केवल नया पासवर्ड ही काम करेगा। पुराना पासवर्ड रद्द हो चुका है।');
+    alert('सर्वर से संपर्क नहीं हो सका: ' + err.message);
   }
 };
 
@@ -1122,7 +1367,7 @@ window.setNoticePreset = function(preset) {
     if (statusSel) statusSel.value = 'cancelled';
     if (titleInp) titleInp.value = "⚠️ Important Notice: Today's Live Class is Cancelled";
     if (msgInp) msgInp.value = "Priya Bhakton, kripya dhyan dein: Aaj shaam 8:30 PM ki 'Harinama Chintamani' live class HG Vraj Kishor Das ji ke saath anivarya kaaranon se sthagit (cancelled) rahegi. Agli class kal apne nirdharit samay par hogi. Hare Krishna!";
-    if (resInp) resInp.value = "Tomorrow at 8:30 PM – 9:00 PM IST (Zoom & YouTube Live)";
+    if (resInp) resInp.value = "Tomorrow at 8:30 PM – 9:00 PM IST (Zoom Live Class)";
     if (window.showToast) window.showToast("Cancellation preset loaded! Click 'Save & Broadcast Live' to publish.", 'info');
   } else if (preset === 'rescheduled') {
     if (statusSel) statusSel.value = 'rescheduled';
@@ -1221,14 +1466,14 @@ window.switchAdminTab = function(tabName) {
     seekers: document.getElementById('admin-seekers-panel'),
     discourses: document.getElementById('admin-discourse-panel'),
     quizzes: document.getElementById('admin-quiz-panel'),
-    broadcast: document.getElementById('admin-broadcast-panel')
+    broadcast: document.getElementById('admin-broadcast-panel'),
+    permissions: document.getElementById('admin-permissions-panel'),
+    brajdham: document.getElementById('admin-brajdham-panel')
   };
 
   if (tabName === 'all') {
     Object.values(panels).forEach(p => { 
-      if (p) {
-        p.style.display = p.id === 'admin-broadcast-panel' ? 'grid' : 'block'; 
-      }
+      if (p) p.style.display = p.id === 'admin-broadcast-panel' ? 'grid' : 'block'; 
     });
   } else {
     Object.keys(panels).forEach(k => {
@@ -1243,6 +1488,70 @@ window.switchAdminTab = function(tabName) {
     });
   }
 };
+
+// Global Grant Admin Modal Handlers
+window.adminOpenGrantModal = function() {
+  const modal = document.getElementById('admin-grant-permission-modal');
+  if (modal) {
+    modal.classList.add('is-active', 'active');
+    modal.style.display = 'flex';
+    modal.style.opacity = '1';
+    modal.style.pointerEvents = 'auto';
+    modal.style.visibility = 'visible';
+    if (window.adminDashboard) {
+      window.adminDashboard.populateGrantSeekerDropdown();
+    }
+    const emailInp = document.getElementById('grant-email-input');
+    if (emailInp) emailInp.focus();
+  }
+};
+
+window.adminCloseGrantModal = function() {
+  const modal = document.getElementById('admin-grant-permission-modal');
+  if (modal) {
+    modal.classList.remove('is-active', 'active');
+    modal.style.display = '';
+    modal.style.opacity = '';
+    modal.style.pointerEvents = '';
+    modal.style.visibility = '';
+  }
+  const form = document.getElementById('admin-grant-form');
+  if (form) form.reset();
+};
+
+window.adminOnGrantSeekerSelect = function(email) {
+  if (!email) return;
+  const emailInp = document.getElementById('grant-email-input');
+  const nameInp = document.getElementById('grant-name-input');
+  if (emailInp) emailInp.value = email;
+
+  if (window.adminDashboard && window.adminDashboard.users) {
+    const u = window.adminDashboard.users.find(x => (x.email || '').toLowerCase() === email.toLowerCase());
+    if (u && nameInp) {
+      nameInp.value = u.name || '';
+    }
+  }
+};
+
+window.adminHandleGrantPermission = async function(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const email = (document.getElementById('grant-email-input')?.value || '').trim();
+  const name = (document.getElementById('grant-name-input')?.value || '').trim();
+  const role = (document.getElementById('grant-role-select')?.value || 'Authorized Admin').trim();
+
+  if (!email) {
+    alert('ईमेल आवश्यक है।');
+    return;
+  }
+
+  if (window.adminDashboard) {
+    const success = await window.adminDashboard.grantAdminPermission(email, name, role);
+    if (success) {
+      window.adminCloseGrantModal();
+    }
+  }
+};
+
 
 window.updateAdminGlobalStats = function() {
   // Total Seekers
@@ -1367,8 +1676,6 @@ window.updateAdminGlobalStats = function() {
   }
 
   // Tab Badge Counters
-  const tabSeekers = document.getElementById('tab-count-seekers');
-  const tabDiscourses = document.getElementById('tab-count-discourses');
   const tabQuizzes = document.getElementById('tab-count-quizzes');
 
   if (tabSeekers) {
@@ -1516,3 +1823,343 @@ if (document.readyState === 'loading') {
 }
 
 })(window, document);
+
+
+/* ========================================================
+   Admin Dashboard: Brajdham Progress Card Editor & Records Manager
+   ======================================================== */
+window.adminBrajdhamState = {
+  config: null
+};
+
+window.adminSwitchBrajdhamSubTab = function(sub) {
+  ['builder', 'progress', 'sadhana', 'community'].forEach(k => {
+    const btn = document.getElementById('admin-bd-sub-' + k);
+    const box = document.getElementById('admin-bd-view-' + k);
+    if (btn) btn.classList.toggle('active', k === sub);
+    if (box) box.style.display = k === sub ? 'block' : 'none';
+  });
+};
+
+window.adminLoadBrajdhamManager = async function() {
+  if (!window.brajdhamHub) return;
+  await window.brajdhamHub.loadAllData();
+  window.adminBrajdhamState.config = JSON.parse(JSON.stringify(window.brajdhamHub.formConfig));
+  window.adminRenderBrajdhamBuilder();
+  window.adminRenderBrajdhamRecords();
+  window.adminRenderBrajdhamCommunity();
+};
+
+window.adminSyncBrajdhamInputsToState = function() {
+  const cfg = window.adminBrajdhamState.config;
+  if (!cfg) return;
+
+  const titleInp = document.getElementById('bd-cfg-title');
+  const noteInp = document.getElementById('bd-cfg-note');
+  const namesInp = document.getElementById('bd-cfg-names');
+  const remEn = document.getElementById('bd-cfg-rem-enabled');
+  const remTime = document.getElementById('bd-cfg-rem-time');
+  const remTitle = document.getElementById('bd-cfg-rem-title');
+  const remMsg = document.getElementById('bd-cfg-rem-msg');
+
+  if (titleInp) cfg.formTitle = titleInp.value.trim() || 'Progress Card - Brajdham Bhakti Centre';
+  if (noteInp) cfg.formNote = noteInp.value.trim();
+  if (namesInp) {
+    cfg.names = namesInp.value
+      .split(/\r?\n/)
+      .map(s => s.trim())
+      .filter(Boolean);
+  }
+  const timeParts = (remTime && remTime.value ? remTime.value : '21:00').split(':');
+  cfg.reminder = {
+    enabled: remEn ? remEn.checked : true,
+    hour: Number(timeParts[0]) || 21,
+    minute: Number(timeParts[1]) || 0,
+    title: remTitle ? remTitle.value.trim() : "Fill Today's Progress Card",
+    message: remMsg ? remMsg.value.trim() : ''
+  };
+
+  const rows = document.querySelectorAll('#admin-bd-questions-editor .admin-bd-q-row');
+  if (rows.length > 0) {
+    cfg.questions = Array.from(rows).map((row, idx) => {
+      const existing = cfg.questions[idx] || {};
+      const qTitle = row.querySelector('.bd-edit-q-title').value.trim();
+      const qRubric = row.querySelector('.bd-edit-q-rubric').value.trim();
+      const qType = row.querySelector('.bd-edit-q-type').value;
+      const qMax = Math.max(1, Math.min(20, Number(row.querySelector('.bd-edit-q-max').value) || 5));
+      const qEnabled = row.querySelector('.bd-edit-q-enabled').checked;
+      return {
+        id: existing.id || ('q_' + Date.now() + '_' + idx),
+        field: existing.field || ('custom_' + (idx + 1) + '_' + Date.now()),
+        title: qTitle || ('Question ' + (idx + 1)),
+        rubric: qRubric,
+        type: qType,
+        maxMarks: qMax,
+        enabled: qEnabled
+      };
+    });
+  }
+};
+
+window.adminUpdateBrajdhamQuestionStats = function() {
+  const cfg = window.adminBrajdhamState.config;
+  if (!cfg || !Array.isArray(cfg.questions)) return;
+  const activeQs = cfg.questions.filter(q => q.enabled !== false);
+  const maxMarks = activeQs.reduce((s, q) => s + (Number(q.maxMarks) || 5), 0);
+  const qCountEl = document.getElementById('bd-cfg-q-count');
+  const maxEl = document.getElementById('bd-cfg-max-marks');
+  if (qCountEl) qCountEl.textContent = activeQs.length;
+  if (maxEl) maxEl.textContent = maxMarks;
+};
+
+window.adminRenderBrajdhamBuilder = function() {
+  const cfg = window.adminBrajdhamState.config;
+  if (!cfg) return;
+
+  const titleInp = document.getElementById('bd-cfg-title');
+  const noteInp = document.getElementById('bd-cfg-note');
+  const namesInp = document.getElementById('bd-cfg-names');
+  const remEn = document.getElementById('bd-cfg-rem-enabled');
+  const remTime = document.getElementById('bd-cfg-rem-time');
+  const remTitle = document.getElementById('bd-cfg-rem-title');
+  const remMsg = document.getElementById('bd-cfg-rem-msg');
+
+  if (titleInp) titleInp.value = cfg.formTitle || '';
+  if (noteInp) noteInp.value = cfg.formNote || '';
+  if (namesInp) namesInp.value = Array.isArray(cfg.names) ? cfg.names.join('\n') : '';
+
+  const rem = cfg.reminder || {};
+  if (remEn) remEn.checked = rem.enabled !== false;
+  if (remTime) {
+    const hh = String(rem.hour !== undefined ? rem.hour : 21).padStart(2, '0');
+    const mm = String(rem.minute !== undefined ? rem.minute : 0).padStart(2, '0');
+    remTime.value = hh + ':' + mm;
+  }
+  if (remTitle) remTitle.value = rem.title || "Fill Today's Progress Card";
+  if (remMsg) remMsg.value = rem.message || '';
+
+  const editor = document.getElementById('admin-bd-questions-editor');
+  if (editor) {
+    const qs = Array.isArray(cfg.questions) ? cfg.questions : [];
+    const esc = (s) => window.brajdhamHub ? window.brajdhamHub.escapeHtml(s) : String(s || '');
+    editor.innerHTML = qs.map((q, idx) => `
+      <div class="admin-bd-q-row" style="background: rgba(14, 5, 2, 0.78); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 14px; padding: 1rem 1.1rem;">
+        <div style="display: grid; grid-template-columns: 1.5fr 2fr 0.9fr 0.6fr auto; gap: 0.7rem; align-items: end;">
+          <div>
+            <label class="form-label" style="font-size: 0.75rem;">Question Title</label>
+            <input type="text" class="form-input bd-edit-q-title" value="${esc(q.title)}" style="background: rgba(10,4,1,0.95); font-size: 0.88rem;">
+          </div>
+          <div>
+            <label class="form-label" style="font-size: 0.75rem;">Scoring Rubric / Note</label>
+            <input type="text" class="form-input bd-edit-q-rubric" value="${esc(q.rubric || '')}" style="background: rgba(10,4,1,0.95); font-size: 0.84rem;">
+          </div>
+          <div>
+            <label class="form-label" style="font-size: 0.75rem;">Input Type</label>
+            <select class="form-input bd-edit-q-type" style="background: rgba(10,4,1,0.95); font-size: 0.84rem;">
+              <option value="scale5" ${q.type === 'scale5' ? 'selected' : ''}>0–Max Scale</option>
+              <option value="yesno5" ${q.type === 'yesno5' ? 'selected' : ''}>Yes / No</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" style="font-size: 0.75rem;">Max Marks</label>
+            <input type="number" class="form-input bd-edit-q-max" min="1" max="20" value="${Number(q.maxMarks) || 5}" style="background: rgba(10,4,1,0.95); font-size: 0.88rem;">
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.35rem; padding-bottom: 0.2rem;">
+            <label title="Show/Hide Question" style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.78rem; color: #fde68a; cursor: pointer; margin-right: 0.3rem;">
+              <input type="checkbox" class="bd-edit-q-enabled" ${q.enabled !== false ? 'checked' : ''} style="accent-color: var(--gold-primary);">
+              <span>On</span>
+            </label>
+            <button type="button" class="table-action-btn" onclick="window.adminMoveBrajdhamQuestion(${idx}, -1)" title="Move Up">&uarr;</button>
+            <button type="button" class="table-action-btn" onclick="window.adminMoveBrajdhamQuestion(${idx}, 1)" title="Move Down">&darr;</button>
+            <button type="button" class="table-action-btn btn-delete" onclick="window.adminDeleteBrajdhamQuestion(${idx})" title="Delete Question">&#128465;</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  window.adminUpdateBrajdhamQuestionStats();
+};
+
+window.adminAddBrajdhamQuestion = function() {
+  window.adminSyncBrajdhamInputsToState();
+  const cfg = window.adminBrajdhamState.config;
+  const nextNum = cfg.questions.length + 4;
+  cfg.questions.push({
+    id: 'q_' + Date.now(),
+    field: 'custom_' + Date.now(),
+    title: nextNum + '. New Sadhana Parameter',
+    rubric: 'Full adherence - 5 | Partial - 3 | None - 0',
+    type: 'scale5',
+    maxMarks: 5,
+    enabled: true
+  });
+  window.adminRenderBrajdhamBuilder();
+  if (window.showToast) window.showToast('New question added! Edit it and click "Save Form Live".', 'info');
+};
+
+window.adminDeleteBrajdhamQuestion = function(idx) {
+  window.adminSyncBrajdhamInputsToState();
+  const cfg = window.adminBrajdhamState.config;
+  if (cfg.questions.length <= 1) {
+    alert('At least 1 question is required in the Progress Card.');
+    return;
+  }
+  cfg.questions.splice(idx, 1);
+  window.adminRenderBrajdhamBuilder();
+};
+
+window.adminMoveBrajdhamQuestion = function(idx, dir) {
+  window.adminSyncBrajdhamInputsToState();
+  const qs = window.adminBrajdhamState.config.questions;
+  const target = idx + dir;
+  if (target < 0 || target >= qs.length) return;
+  const tmp = qs[idx];
+  qs[idx] = qs[target];
+  qs[target] = tmp;
+  window.adminRenderBrajdhamBuilder();
+};
+
+window.adminSaveBrajdhamConfig = async function() {
+  window.adminSyncBrajdhamInputsToState();
+  try {
+    await window.brajdhamHub.saveFormConfig(window.adminBrajdhamState.config);
+    window.adminUpdateBrajdhamQuestionStats();
+    if (window.showToast) {
+      window.showToast('Progress Card Form & Reminder settings published live!', 'success');
+    }
+  } catch (err) {
+    alert('Error saving configuration: ' + err.message);
+  }
+};
+
+window.adminResetBrajdhamForm = async function() {
+  if (!confirm('Reset Progress Card questions, devotee list, and reminder settings back to Brajdham defaults?')) return;
+  window.adminBrajdhamState.config = window.brajdhamHub.getDefaultFormConfig();
+  window.adminRenderBrajdhamBuilder();
+  await window.adminSaveBrajdhamConfig();
+};
+
+window.adminRenderBrajdhamRecords = function() {
+  if (!window.brajdhamHub) return;
+  const rec = window.brajdhamHub.records || { progressEntries: [], sadhanaEntries: [] };
+  const pList = rec.progressEntries || [];
+  const sList = rec.sadhanaEntries || [];
+  const esc = (s) => window.brajdhamHub.escapeHtml(s);
+
+  const pCountBadge = document.getElementById('admin-bd-prog-count');
+  const sCountBadge = document.getElementById('admin-bd-sad-count');
+  const tabCountBd = document.getElementById('tab-count-brajdham');
+  if (pCountBadge) pCountBadge.textContent = pList.length;
+  if (sCountBadge) sCountBadge.textContent = sList.length;
+  if (tabCountBd) tabCountBd.textContent = pList.length;
+
+  const pTbody = document.getElementById('admin-bd-progress-tbody');
+  if (pTbody) {
+    if (!pList.length) {
+      pTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">No Daily Progress Cards submitted yet.</td></tr>';
+    } else {
+      pTbody.innerHTML = pList.map(p => `
+        <tr>
+          <td>${esc((p.dateTime || p.date || p.month || '').replace('T', ' '))}</td>
+          <td><strong>${esc(p.name)}</strong></td>
+          <td>${esc(p.category || 'Boys')}</td>
+          <td style="color: var(--gold-light); font-weight: 700;">${p.totalScore !== undefined ? (p.totalScore + ' / ' + (p.maxScore || 65)) : ((p.avgRounds || 0) + ' rds')}</td>
+          <td style="color: #86efac; font-weight: 700;">${p.percentage !== undefined ? (p.percentage + '%') : '—'}</td>
+          <td style="text-align: right;">
+            <button type="button" class="table-action-btn btn-delete" onclick="window.adminDeleteBrajdhamRecord('${esc(p.id)}', 'progress')">&#128465; Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  const sTbody = document.getElementById('admin-bd-sadhana-tbody');
+  if (sTbody) {
+    if (!sList.length) {
+      sTbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">No Sadhana Logs submitted yet.</td></tr>';
+    } else {
+      sTbody.innerHTML = sList.map(s => `
+        <tr>
+          <td>${esc(s.date)}</td>
+          <td><strong>${esc(s.name)}</strong></td>
+          <td>${esc(s.wakeUpTime)}</td>
+          <td style="color: var(--gold-light); font-weight: 700;">${s.japaRounds || 0}</td>
+          <td>${s.readingMinutes || 0}m / ${s.hearingMinutes || 0}m</td>
+          <td>${s.mangalaAarti ? '&#9989; Yes' : '&#10060; No'}</td>
+          <td style="text-align: right;">
+            <button type="button" class="table-action-btn btn-delete" onclick="window.adminDeleteBrajdhamRecord('${esc(s.id)}', 'sadhana')">&#128465; Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+  }
+};
+
+window.adminDeleteBrajdhamRecord = async function(id, type) {
+  if (!confirm('Delete this submission permanently?')) return;
+  await window.brajdhamHub.deleteRecord(id, type);
+  window.adminRenderBrajdhamRecords();
+  if (window.showToast) window.showToast('Submission deleted.', 'info');
+};
+
+window.adminExportBrajdhamCSV = function() {
+  const list = (window.brajdhamHub && window.brajdhamHub.records.progressEntries) || [];
+  if (!list.length) {
+    if (window.showToast) window.showToast('No Progress Card submissions to export yet.', 'info');
+    return;
+  }
+  const headers = ['DateTime', 'Name', 'Category', 'TotalScore', 'MaxScore', 'Percentage'];
+  const rows = list.map(p => [
+    '"' + String(p.dateTime || p.date || '').replace(/"/g, '""') + '"',
+    '"' + String(p.name || '').replace(/"/g, '""') + '"',
+    '"' + String(p.category || 'Boys').replace(/"/g, '""') + '"',
+    p.totalScore !== undefined ? p.totalScore : 0,
+    p.maxScore || 65,
+    p.percentage !== undefined ? p.percentage : 0
+  ].join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'Brajdham_Progress_Cards_' + new Date().toISOString().split('T')[0] + '.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
+
+window.adminRenderBrajdhamCommunity = function() {
+  if (!window.brajdhamHub) return;
+  const comm = window.brajdhamHub.community || { bookDistributions: [], connectRequests: [], feedbackSubmissions: [], magazineArticles: [] };
+  const esc = (s) => window.brajdhamHub.escapeHtml(s);
+  const totalComm = (comm.bookDistributions?.length || 0) + (comm.connectRequests?.length || 0) + (comm.feedbackSubmissions?.length || 0) + (comm.magazineArticles?.length || 0);
+  const commBadge = document.getElementById('admin-bd-comm-count');
+  if (commBadge) commBadge.textContent = totalComm;
+
+  function renderCards(hostId, items, type, formatFn) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    if (!items || !items.length) {
+      host.innerHTML = '<div style="color:var(--text-muted);font-size:0.84rem;padding:0.75rem 0;">No submissions yet.</div>';
+      return;
+    }
+    host.innerHTML = items.map(it => `
+      <div style="padding:0.65rem 0.75rem;margin-bottom:0.55rem;border:1px solid rgba(245,158,11,0.2);border-radius:10px;background:rgba(10,4,1,0.6);display:flex;justify-content:space-between;align-items:flex-start;gap:0.6rem;">
+        <div style="font-size:0.82rem;color:var(--text-secondary);line-height:1.45;">${formatFn(it)}</div>
+        <button type="button" class="table-action-btn btn-delete" onclick="window.adminDeleteCommunitySubmission('${esc(it.id)}','${type}')">&#128465;</button>
+      </div>
+    `).join('');
+  }
+
+  renderCards('admin-bd-comm-books', comm.bookDistributions, 'book', it => `<strong style="color:#fff;">${esc(it.devotee)}</strong> &bull; ${esc(it.book)} (${esc(it.quantity)})<br>${esc(it.area)} &bull; ${esc(it.date)} &bull; INR ${esc(it.laxmi)}`);
+  renderCards('admin-bd-comm-connect', comm.connectRequests, 'connect', it => `<strong style="color:#fff;">${esc(it.name)}</strong> (${esc(it.phone)})<br>${esc(it.city || '')} ${it.occupation ? '&bull; ' + esc(it.occupation) : ''}${it.referredBy ? '<br>Ref: ' + esc(it.referredBy) : ''}`);
+  renderCards('admin-bd-comm-feedback', comm.feedbackSubmissions, 'feedback', it => `<strong style="color:#fde68a;">${esc(it.contact || 'Anonymous')}</strong> (${esc(it.submittedAt || '')})<br>${esc(it.message)}`);
+  renderCards('admin-bd-comm-magazine', comm.magazineArticles, 'magazine', it => `<strong style="color:#fff;">${esc(it.title)}</strong> by ${esc(it.author)}<br>${esc((it.content || '').slice(0, 110))}...`);
+};
+
+window.adminDeleteCommunitySubmission = async function(id, type) {
+  if (!confirm('Delete this submission permanently?')) return;
+  await window.brajdhamHub.deleteCommunityEntry(id, type);
+  window.adminRenderBrajdhamCommunity();
+  if (window.showToast) window.showToast('Submission deleted.', 'info');
+};
